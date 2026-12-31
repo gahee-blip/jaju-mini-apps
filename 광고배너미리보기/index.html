@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자주 JAJU 광고배너미리보기 [가상]</title>
+<link rel="icon" type="image/png" href="images/icon.png">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-display:swap}
+:root{--cream:#F3ECE1;--panel:#FFFCF7;--brown:#4B3626;--brown-hover:#6A4E38;--ink:#2E2620;--soft:#6B6156;--line:#A3978A;--focus:#2B5DA8;--gap:24px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.6 "Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* 두 파트 */
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);max-width:1040px;margin:0 auto;padding:var(--gap) 24px 64px}
+#side,#panel{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);min-width:0}
+main section{background:var(--panel);border-radius:20px;box-shadow:0 2px 10px rgba(75,54,38,.1);padding:24px;min-width:0}
+h2{margin:0 0 12px;color:var(--brown);font-size:20px;line-height:1.4;letter-spacing:-.01em}
+
+/* 이미지 넣기 */
+#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:210px;padding:16px;text-align:center;border:2px dashed var(--line);border-radius:16px;background:#fff}
+#dropGuide svg{width:40px;height:40px;fill:none;stroke:var(--brown);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dropGuide p{margin:4px 0 0;font-weight:700}
+#dropGuide small,#chosen small{font-size:15px;color:var(--soft)}
+#chosen{width:100%}
+#chosen img{display:block;max-width:100%;max-height:170px;margin:0 auto 10px;border-radius:8px}
+#chosen p{margin:0;font-weight:700;line-height:1.4}
+button{font:inherit;font-weight:700;border:0;cursor:pointer}
+#pick,#download{padding:8px 20px;background:var(--brown);color:#fff}
+#pick{margin-top:14px}
+#pick:hover,#download:hover{background:var(--brown-hover)}
+#message{margin:12px 0 0;font-weight:700;color:#A33B16}
+#message:empty{display:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 22px;margin:16px 0 0;padding:0;list-style:none;font-size:15px}
+.legend li{display:flex;align-items:center;gap:10px;padding:3px 0}
+.legend i{flex:none;width:30px;height:20px;border-radius:4px}
+.legend .dark{background:#4A4039}
+.legend .dash{border:2px dashed var(--brown)}
+.legend svg{flex:none;width:30px;height:20px;fill:none;stroke:var(--brown);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* SNS와 크기 고르기 */
+label,.label{display:block;margin:0 0 8px;font-size:16px;font-weight:700}
+#sns{width:100%;min-height:48px;padding:8px 40px 8px 14px;border:1px solid var(--line);border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2323211E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/20px;color:var(--ink);font:inherit;cursor:pointer;appearance:none;-webkit-appearance:none}
+.label{margin-top:22px}
+#sizes{display:grid;gap:6px}
+#sizes button,#views button{min-height:44px;padding:6px 14px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font-size:15px;font-weight:500}
+#sizes button{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;text-align:left}
+#sizes button:hover,#views button:hover{background:var(--fill)}
+#sizes [aria-pressed=true],#sizes [aria-pressed=true]:hover,#views [aria-pressed=true],#views [aria-pressed=true]:hover{background:var(--brown);box-shadow:none;color:#fff}
+
+/* 미리보기 */
+.previewHead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px 20px}
+.previewHead h2{margin:0}
+.cut{margin:0;color:var(--soft)}
+.warn{width:fit-content;margin:8px 0 0;padding:2px 12px}
+#saved{margin:8px 0 0;font-size:15px;font-weight:600}
+#saved:empty{display:none}
+#views{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 12px}
+#view{display:flex;align-items:center;justify-content:center;min-height:420px;padding:24px;border-radius:10px;background:var(--fill)}
+.stage,.crop{position:relative;overflow:hidden;aspect-ratio:var(--ratio);width:min(100%,calc(var(--tall) * var(--ratio)));--tall:560px;border-radius:4px}
+.stage>img{display:block;width:100%;height:100%}
+.crop>img{position:absolute;display:block;max-width:none}
+.keep{position:absolute;box-shadow:0 0 0 9999px rgba(24,16,10,.68)}
+.safe{position:absolute;border:2px dashed #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+.stage{user-select:none;-webkit-user-select:none}
+.moveX{cursor:ew-resize;touch-action:pan-y}
+.moveY{cursor:ns-resize;touch-action:none}
+.center{min-height:40px;margin-top:12px;padding:4px 16px;background:none;color:var(--brown)}
+.center:disabled{color:var(--soft);box-shadow:inset 0 0 0 1px #CFC3B3;cursor:default}
+
+/* SNS 예시 화면 */
+.phone{position:relative;overflow:hidden;width:min(100%,300px);aspect-ratio:9/16;margin:0 auto;border-radius:20px;background:#fff;box-shadow:0 0 0 6px #2E2620,0 6px 14px 4px rgba(75,54,38,.2)}
+.snsBanner{position:relative;overflow:hidden;width:100%}
+.snsBanner img{position:absolute;display:block;max-width:none}
+.sample{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#D9D5CF;color:#4A4039;font-size:12px;line-height:1.4;text-align:center}
+.phone svg{width:22px;height:22px;fill:none;stroke:#4A4039;stroke-width:1.8;stroke-linejoin:round}
+.phone .bar{display:block;width:90px;height:7px;margin:4px 0;border-radius:9px;background:#CFCAC3}
+.phone .bar.short{width:56px}
+.who{display:flex;align-items:center;gap:8px;padding:8px 10px}
+.face{flex:none;width:26px;height:26px;border-radius:50%;background:#BDB6AD}
+.acts{display:flex;gap:10px;padding:8px 10px 2px}
+.lines{padding:0 10px}
+.over{position:absolute;inset:auto 0 0;padding:30px 12px 14px;background:linear-gradient(transparent,rgba(0,0,0,.5))}
+.over .bar,.over .face{background:#fff}
+.sideActs{position:absolute;right:10px;bottom:70px;z-index:1;display:grid;gap:14px}
+.sideActs svg{stroke:#fff;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+.nextVideo{aspect-ratio:16/9;background:#ECE9E4}
+.phone.pc{width:100%;aspect-ratio:auto;border-radius:10px}
+.windowBar{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#E4DFD8}
+.windowBar i{width:9px;height:9px;border-radius:50%;background:#A3978A}
+.windowBar b{flex:1;height:14px;margin-left:8px;border-radius:9px;background:#fff}
+.shopTop{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+.goods{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.goods>*{min-width:0}
+.pc .goods{grid-template-columns:repeat(4,1fr);gap:16px;padding:16px}
+.goods .pic{display:block;aspect-ratio:1;background:#ECE9E4}
+.pc .goods .pic{aspect-ratio:16/9}
+.goods .bar{max-width:100%}
+
+@media (max-width:760px){
+  :root{--gap:16px}
+  main{padding:16px 12px 48px}
+  main section{padding:18px 16px}
+  #view{min-height:0;padding:16px}
+}
+
+/* 넓은 창: 왼쪽에서 넣고 오른쪽에서 본다 */
+@media (min-width:1080px){
+  :root{--gap:20px}
+  main{grid-template-columns:320px minmax(0,1fr);align-items:start;max-width:1440px;padding:28px 56px 48px}
+}
+/* 왼쪽이 화면에 다 들어올 때만 따라 내려온다 */
+@media (min-width:1080px) and (min-height:900px){
+  #side{position:sticky;top:20px}
+}
+/* 모던 디자인: 위의 기본 모양을 덮어쓴다. 색은 바로 아래 :root에서 바꾼다 */
+:root{--cream:#F5F5F3;--panel:#fff;--brown:#23211E;--brown-hover:#403C37;--ink:#23211E;--soft:#6E6A64;--line:#D9D7D2;--hair:#E7E5E1;--fill:#F5F5F3;--wood:#8F6A48;--focus:#2B5DA8}
+body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h2{color:var(--ink);font-weight:700}
+main section{border-radius:12px;box-shadow:none;border:1px solid var(--hair)}
+h2{font-size:18px}
+#drop{border:1.5px dashed #C9C6C0;border-radius:10px;background:var(--fill)}
+#drop.dragging{border-color:var(--brown);background:#ECEAE6}
+#dropGuide svg{stroke-width:1.5;width:34px;height:34px}
+#pick,#download{min-height:44px;border-radius:8px;font-size:16px;font-weight:600}
+.legend{font-size:14px;color:#4A4640}
+.cut strong{color:var(--ink);font-size:24px;letter-spacing:-.03em}
+.center{border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);font-weight:600;font-size:14px}
+.center:hover:enabled{background:var(--fill)}
+.warn{border-radius:6px;background:#FBF0D0;color:#6B4E00;font-weight:600;font-size:14px}
+.stage,.crop{border-radius:6px}
+.phone{box-shadow:0 0 0 1px var(--line),0 12px 32px -12px rgba(35,33,30,.22)}
+.phone.pc{border-radius:10px}
+.windowBar{background:#F0EEEA}.windowBar i{background:#CFCBC4}
+.sample{background:#EAE8E4}.goods .pic,.nextVideo{background:#F0EEEA}.phone .bar{background:#DEDBD6}
+</style>
+<link rel="stylesheet" href="design/design.css">
+</head>
+<body data-app="banner">
+<header class="appBar glass">
+  <span class="logo">JAJU</span>
+  <span class="cut" aria-hidden="true"></span>
+  <img class="appIcon" src="images/icon.png" alt="" width="256" height="256">
+  <h1>광고배너미리보기</h1>
+  <p>올리기 전에 어디가 잘리는지 확인하세요.</p>
+  <span class="tag">[가상] 연습용</span>
+</header>
+
+<main>
+<div id="side">
+<section class="glass" id="put" aria-labelledby="putTitle">
+  <h2 id="putTitle">이미지 한 장을 넣으세요</h2>
+  <div id="drop">
+    <div id="dropGuide">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 3 3 4-4 5 5"/></svg>
+      <p>여기로 끌어다 놓으세요</p>
+      <small id="formats"></small>
+    </div>
+    <div id="chosen" hidden>
+      <img id="thumb" alt="넣은 이미지" draggable="false">
+      <p id="fileName"></p>
+      <small id="fileSize"></small>
+    </div>
+    <button type="button" id="pick">파일 부르기</button>
+  </div>
+  <input type="file" id="file" hidden>
+  <p id="message" role="alert"></p>
+</section>
+<section class="glass" aria-label="SNS와 크기 고르기">
+  <label for="sns">SNS 형식</label>
+  <select id="sns"></select>
+  <p class="label" id="sizesTitle">크기별 미리보기</p>
+  <div id="sizes" role="group" aria-labelledby="sizesTitle"></div>
+</section>
+</div>
+
+<div id="panel">
+<section class="glass" aria-labelledby="previewTitle">
+  <div class="previewHead">
+    <div>
+      <h2 id="previewTitle"></h2>
+      <p class="cut" id="cut" aria-live="polite"></p>
+    </div>
+    <button type="button" id="download">이 크기로 다운로드</button>
+  </div>
+  <p class="warn" id="small" hidden>이미지가 작아 흐릴 수 있어요</p>
+  <p id="saved" role="status"></p>
+  <div id="views" role="group" aria-label="보기 고르기"></div>
+  <div id="view"></div>
+  <div id="cutTools" hidden>
+    <ul class="legend">
+      <li><i class="dark"></i>잘리는 곳</li>
+      <li id="safeItem"><i class="dash"></i><span id="safeText"></span></li>
+      <li id="moveItem"><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M4 10h22M9 5l-5 5 5 5M21 5l5 5-5 5"/></svg>그림을 끌면 남길 위치가 바뀌어요</li>
+    </ul>
+    <button type="button" class="center" id="center">가운데로</button>
+  </div>
+</section>
+</div>
+</main>
+
+<script src="design/design.js"></script>
+<script src="rules.js"></script>
+<script src="preview.js"></script>
+</body>
+</html>

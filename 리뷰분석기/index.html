@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자주 JAJU 리뷰분석기 [가상]</title>
+<link rel="icon" type="image/png" href="images/icon.png">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-display:swap}
+/* 색은 여기에서 바꾼다 */
+:root{--back:#F5F5F3;--panel:#fff;--ink:#23211E;--ink-hover:#403C37;--soft:#6E6A64;--line:#D9D7D2;--hair:#E7E5E1;--fill:#F5F5F3;--focus:#2B5DA8;--problem:#A33B16;--good:#96C1C5;--plain:#FFF0DE;--plain-edge:#C9A77C;--bad:#694A47;--gap:20px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--back);color:var(--ink);font:16px/1.6 "Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);max-width:1240px;margin:0 auto;padding:var(--gap) 32px 64px}
+section{min-width:0;padding:24px;background:var(--panel);border:1px solid var(--hair);border-radius:12px}
+h2{margin:0 0 12px;font-size:18px;line-height:1.4}
+
+/* 파일 넣기 */
+#drop{display:flex;align-items:center;gap:16px;padding:20px 24px;border:1.5px dashed #C9C6C0;border-radius:10px;background:var(--fill)}
+#drop.over{border-color:var(--ink);background:#ECEAE6}
+#drop svg{flex:none;width:34px;height:34px;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#guide{flex:1;min-width:0}
+#guide p{margin:0;font-weight:700}
+#guide small{display:block;font-size:14px;color:var(--soft)}
+#pick{flex:none;min-height:48px;padding:8px 24px;border:0;border-radius:8px;background:var(--ink);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#pick:hover{background:var(--ink-hover)}
+#message{margin:12px 0 0;font-weight:700;color:var(--problem)}
+#message:empty{display:none}
+
+/* 색 표시와 막대. 옅은 색에는 --edge로 가는 테두리를 두른다 */
+main i,#report i{box-shadow:inset 0 0 0 1px var(--edge,transparent)}
+
+/* 요약과 별점 분포 */
+#summaryHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:-6px 0 8px}
+#summaryHead h2{margin:0}
+#makeReport{min-height:40px;padding:4px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#makeReport:hover{background:var(--fill)}
+#empty p{margin:0;color:var(--soft)}
+#numbers{display:flex;flex-wrap:wrap;gap:10px 20px;margin:0}
+#numbers::after{content:"";flex-basis:100%;order:1} /* 좋음·보통·불만은 둘째 줄에 */
+#numbers>:nth-child(n+4){order:2}
+#numbers dt{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--soft)}
+#numbers dt i{width:10px;height:10px;border-radius:3px;background:var(--tone)}
+#numbers dd{margin:0;font-size:20px;font-weight:700;line-height:1.4;letter-spacing:-.02em;white-space:nowrap}
+#skipped{margin:14px 0 0;padding:8px 12px;border-radius:6px;background:#FBF0D0;color:#6B4E00;font-size:14px;font-weight:600}
+
+/* 그래프 */
+#overview,#charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:var(--gap)}
+.about{margin:-6px 0 16px;font-size:14px;color:var(--soft)}
+.about:last-child{margin-bottom:0}
+#pie{display:flex;flex-wrap:wrap;align-items:center;gap:20px 32px}
+#ring{flex:0 0 auto;width:220px;height:220px;margin:0 auto}
+#ring g{cursor:pointer}
+#ring path{stroke:var(--panel);stroke-width:2}
+#ring .edge{fill:none;stroke-width:1}
+#ring:has(g:hover) g:not(:hover){opacity:.45}
+#ring text{text-anchor:middle;fill:var(--soft);font-size:14px;pointer-events:none}
+#ring .big{fill:var(--ink);font-size:24px;font-weight:700}
+#badNames{flex:1 1 200px;margin:0;padding:0;list-style:none;font-size:15px}
+#badNames li{display:flex;align-items:center;gap:9px;padding:5px 0}
+#badNames i{flex:none;width:12px;height:12px;border-radius:3px;background:var(--tone)}
+#badNames .count{margin-left:auto;font-weight:700}
+#stars{margin:0;padding:0;list-style:none;font-size:15px}
+#stars li{display:flex;align-items:center;gap:14px;padding:4px 0}
+#stars .name{flex:none;width:30px;white-space:nowrap}
+#stars .lane{flex:1;display:flex;align-items:center;gap:10px;border-left:1px solid var(--line)}
+#stars .lane i{flex:0 1 calc((100% - 64px) * var(--part));height:18px;border-radius:0 4px 4px 0;background:var(--tone)}
+#stars .count{font-weight:700}
+.none{margin:14px 0 0;font-size:14px;color:var(--soft)}
+#topicTable{width:100%;border-collapse:collapse;font-size:15px;line-height:1.6}
+#topicTable th{padding:0;font-weight:400;text-align:left;white-space:nowrap}
+#topicTable thead th{padding-bottom:6px;font-size:14px;color:var(--soft)}
+#topicTable tbody th{width:1px;padding-right:14px}
+#topicTable .lane{border-left:1px solid var(--line);padding:7px 0}
+#topicTable .lane>div{display:flex;align-items:center;gap:10px}
+#topicTable .stack{flex:0 1 calc((100% - 64px) * var(--part));display:flex;gap:2px;height:18px;border-radius:0 4px 4px 0;overflow:hidden}
+#topicTable .stack i{flex:var(--share) 1 0;background:var(--tone)}
+#topicTable .count{flex:none;font-weight:700}
+#topicTable .num{width:1px;padding-left:14px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#topicTable .num i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:3px;background:var(--tone)}
+
+/* 그래프 줄: 이름 버튼이 줄 전체를 덮어서 어디를 눌러도 된다 */
+#stars li,#badNames li,#topicTable tbody tr{position:relative}
+.pickBar{padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;white-space:nowrap;cursor:pointer}
+.pickBar::after{content:"";position:absolute;inset:0 -8px;border-radius:6px}
+.pickBar:focus-visible{outline:0}
+.pickBar:focus-visible::after{outline:3px solid var(--focus)}
+@media (hover:hover){.pickBar:hover::after{background:rgba(35,33,30,.06)}}
+
+/* 리뷰 목록 */
+#list{scroll-margin-top:16px}
+#listTitle:focus{outline:0}
+#filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+#filters label{flex:1 1 140px;min-width:0;font-size:14px;color:var(--soft)}
+#filters select{display:block;width:100%;min-height:44px;margin-top:2px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:15px}
+#filters select.on{border-color:var(--ink);font-weight:700}
+#showAll{flex:none;min-height:44px;padding:6px 18px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#showAll:hover,#more:hover{background:var(--fill)}
+#more{display:block;min-height:44px;margin:16px auto 0;padding:6px 22px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+#more[hidden]{display:none}
+#listHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:16px 0 8px}
+#listCount{margin:0;font-weight:700}
+#listHead label{font-size:14px;color:var(--soft)}
+#sort{min-height:40px;margin-left:6px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:15px}
+#listTable{width:100%;border-collapse:collapse;font-size:15px}
+#listTable th{padding:8px 30px 8px 0;font-size:14px;font-weight:400;text-align:left;white-space:nowrap;color:var(--soft)}
+#listTable td{padding:12px 30px 12px 0;border-top:1px solid var(--hair);vertical-align:top;white-space:nowrap}
+#listTable .text{width:100%;padding-right:0;white-space:normal}
+#listTable .text p{margin:0;white-space:pre-line}
+#listTable .score i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;background:var(--tone)}
+.tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px;font-size:13px;line-height:1.5}
+.tags span{padding:1px 8px;border-radius:5px;background:var(--fill);color:var(--soft)}
+.tags .mark{background:#FBF0D0;color:#6B4E00;font-weight:600}
+
+/* 이동 버튼: 오른쪽 아래의 작은 아이콘. 넓은 창에서는 본문 바깥 여백에 걸친다 */
+#side{position:fixed;right:8px;bottom:16px;display:grid;gap:6px}
+#side button{display:grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);cursor:pointer}
+#side button:hover{background:#ECEAE6}
+#side svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* 목록의 칸이 좁아지면 리뷰마다 두 줄로 쌓는다 */
+@media (max-width:1000px){
+  #listTable,#listTable tbody{display:block}
+  #listTable thead{display:none}
+  #listTable tr{display:flex;flex-wrap:wrap;gap:2px 22px;padding:12px 0;border-top:1px solid var(--hair)}
+  #listTable td{padding:0;border:0;font-size:13px;color:var(--soft)}
+  #listTable .text{flex:1 0 100%;margin-top:4px;font-size:15px;color:var(--ink)}
+}
+
+@media (max-width:760px){
+  :root{--gap:16px}
+  main{padding:16px 12px 48px}
+  section{padding:18px 16px}
+  #drop{flex-wrap:wrap;padding:16px}
+  #pick{flex:1 0 100%}
+  #numbers{gap:12px 24px}
+  main{padding-bottom:104px}
+  #side{right:4px;bottom:12px}
+  #side button{width:34px;height:34px}
+  #listTable .score{flex:1 0 100%}
+  #topicTable,#topicTable thead th{font-size:13px}
+  #topicTable tbody th{padding-right:8px}
+  #topicTable .lane>div{gap:6px}
+  #topicTable .stack{flex-basis:calc((100% - 42px) * var(--part))}
+  #topicTable .num{padding-left:7px}
+  #topicTable .num i{display:block;margin:0 0 2px auto}
+  #filters label{flex-basis:calc(50% - 5px)}
+  #showAll{flex:1 1 calc(50% - 5px)}
+}
+@media (max-width:460px){#numbers::after{display:none}}
+
+/* 분석 보고서 (A4). 버튼을 눌렀을 때만 화면 대신 인쇄한다 */
+#report{display:none}
+/* 여백 칸을 직접 채워서, 크롬이 파일 경로와 시각을 찍지 않게 한다 */
+@page{size:A4;margin:14mm;
+  @top-left{content:""} @top-center{content:""} @top-right{content:""}
+  @bottom-left{content:""} @bottom-center{content:""}
+  @bottom-right{content:counter(page) " / " counter(pages);font-size:11px;color:#6E6A64}}
+@media print{
+  body.reporting{background:#fff;font-size:13px;line-height:1.55}
+  .reporting>:not(#report){display:none!important}
+  .reporting #report{display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #report header{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+  #report header::before{display:none}
+  #report h1{flex:1;margin:0;font-size:23px;line-height:1.3;letter-spacing:-.02em}
+  #report header span{padding:2px 9px;border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--soft)}
+  #report header p{flex:1 0 100%;margin:4px 0 0;color:var(--soft)}
+  #report h2{margin:20px 0 8px;font-size:16px;break-after:avoid}
+  #report h3{margin:12px 0 4px;font-size:14px;break-after:avoid}
+  #report p{margin:0}
+  #report ul{margin:0;padding:0;list-style:none}
+  #report li,#report tr{break-inside:avoid}
+  #report .points li{padding:2px 0 2px 14px;text-indent:-14px;font-size:14px}
+  #report .points li::before{content:"";display:inline-block;width:5px;height:5px;margin-right:9px;border-radius:50%;background:var(--ink);vertical-align:3px}
+  #report .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+  #report ol{font-size:13px}
+  #report #stars li{padding:5px 0}
+  #report #pie{flex-wrap:nowrap;gap:16px}
+  #report #ring{width:130px;height:130px;margin:0}
+  #report #badNames{flex:1 1 0;font-size:12px}
+  #report #badNames li{gap:6px;padding:1px 0}
+  #report #badNames i{width:10px;height:10px}
+  #report #topicTable .lane{padding:4px 0}
+  #report #topicTable .stack{height:15px}
+  #report .second{break-before:page}
+  #report .second>h2:first-child{margin-top:0}
+  #report .quotes li{padding:4px 0;border-top:1px solid var(--hair)}
+  #report .quotes small{display:block;font-size:12px;color:var(--soft)}
+  #report .quotes p{white-space:pre-line}
+  #report .goods li{display:flex;align-items:center;gap:12px;padding:3px 0}
+  #report .goods .name{flex:none;width:130px}
+  #report .goods .lane{flex:1;display:flex;align-items:center;gap:10px;border-left:1px solid var(--line)}
+  #report .goods i{flex:0 1 calc((100% - 120px) * var(--part));height:15px;border-radius:0 4px 4px 0;background:var(--tone)}
+  #report .note{color:var(--soft);font-size:12px}
+}
+</style>
+<link rel="stylesheet" href="design/design.css">
+</head>
+<body data-app="review">
+<header class="appBar glass">
+  <span class="logo">JAJU</span>
+  <span class="cut" aria-hidden="true"></span>
+  <img class="appIcon" src="images/icon.png" alt="" width="256" height="256">
+  <h1>리뷰분석기</h1>
+  <p>고객이 무엇을 불편해하는지 확인하세요.</p>
+  <span class="tag">[가상] 연습용</span>
+</header>
+
+<main>
+<section class="glass" aria-labelledby="putTitle">
+  <h2 id="putTitle">리뷰 CSV 파일을 넣으세요</h2>
+  <div id="drop">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></svg>
+    <div id="guide" aria-live="polite">
+      <p id="fileName">여기로 끌어다 놓으세요</p>
+      <small id="fileNote"></small>
+    </div>
+    <button type="button" id="pick">내 PC에서 고르기</button>
+    <input type="file" id="file" accept=".csv" aria-label="리뷰 CSV 파일" hidden>
+  </div>
+  <p id="message" role="alert"></p>
+</section>
+
+<section class="glass" id="empty">
+  <h2>결과</h2>
+  <p>리뷰 CSV 파일을 넣으면 결과가 여기에 나와요.</p>
+</section>
+
+<div id="overview" hidden>
+<section class="glass" aria-labelledby="summaryTitle">
+  <div id="summaryHead"><h2 id="summaryTitle">요약</h2><button type="button" id="makeReport">보고서 PDF 저장</button></div>
+  <dl id="numbers"></dl>
+  <p id="skipped" hidden></p>
+</section>
+<section class="glass" aria-labelledby="starTitle">
+  <h2 id="starTitle">별점 분포</h2>
+  <p class="about">막대를 누르면 아래 목록에 그 별점의 리뷰만 나와요.</p>
+  <ol id="stars"></ol>
+</section>
+</div>
+
+<div id="charts" hidden>
+<section class="glass" aria-labelledby="badTitle">
+  <h2 id="badTitle">불만 유형</h2>
+  <p class="about" id="badAbout"></p>
+  <div id="pie">
+    <svg id="ring" viewBox="0 0 220 220" aria-hidden="true"></svg>
+    <ol id="badNames"></ol>
+  </div>
+  <p class="none" id="badNone"></p>
+</section>
+<section class="glass" aria-labelledby="topicTitle">
+  <h2 id="topicTitle">주제별</h2>
+  <p class="about" id="topicAbout"></p>
+  <table id="topicTable" aria-labelledby="topicTitle">
+    <thead><tr id="topicHead"></tr></thead>
+    <tbody id="topicRows"></tbody>
+  </table>
+</section>
+</div>
+
+<section class="glass" id="list" aria-labelledby="listTitle" hidden>
+  <h2 id="listTitle" tabindex="-1">리뷰 목록</h2>
+  <p class="about" id="listAbout"></p>
+  <div id="filters">
+    <button type="button" id="showAll">전체 보기</button>
+  </div>
+  <div id="listHead">
+    <p id="listCount" aria-live="polite"></p>
+    <label>정렬 <select id="sort"></select></label>
+  </div>
+  <table id="listTable" aria-labelledby="listTitle">
+    <thead><tr><th scope="col">번호</th><th scope="col">날짜</th><th scope="col">채널</th><th scope="col">상품</th><th scope="col">별점</th><th scope="col">리뷰, 주제, 표시</th></tr></thead>
+    <tbody id="listRows"></tbody>
+  </table>
+  <button type="button" id="more"></button>
+</section>
+</main>
+
+<!-- 분석 보고서. 화면에는 보이지 않고 인쇄할 때만 나온다 -->
+<article id="report" lang="ko"></article>
+
+<nav id="side" aria-label="화면 이동">
+  <button type="button" id="goTop" title="맨 위" aria-label="맨 위"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 20V9M7 13l5-5 5 5"/></svg></button>
+  <button type="button" id="goBottom" title="맨 아래" aria-label="맨 아래"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14M12 4v11M7 11l5 5 5-5"/></svg></button>
+</nav>
+
+<script src="design/design.js"></script>
+<script src="rules.js"></script>
+<script src="analyze.js"></script>
+<script>
+const 찾기 = (이름) => document.getElementById(이름);
+const 넣는곳 = 찾기("drop"), 파일칸 = 찾기("file"), 안내 = 찾기("message");
+
+// 분류 순서대로 쓰는 색 (좋음, 보통, 불만)
+const 색 = ["var(--good)", "var(--plain)", "var(--bad)"], 테두리 = [, "var(--plain-edge)"];
+
+function 만들기(이름, 모양, 글) {
+  const 칸 = document.createElement(이름);
+  if (모양) 칸.className = 모양;
+  if (글 !== undefined) 칸.textContent = 글;
+  return 칸;
+}
+const 색칠 = (순서) => { const 점 = 만들기("i"); 점.style.setProperty("--tone", 색[순서]); if (테두리[순서]) 점.style.setProperty("--edge", 테두리[순서]); return 점; };
+
+// 리뷰 목록에 조건에 맞는 리뷰만 남기고 그리로 간다
+function 목록으로(조건) {
+  목록고르기(조건);
+  찾기("list").scrollIntoView();
+  찾기("listTitle").focus({ preventScroll: true });
+}
+
+// 그래프의 이름 버튼
+function 그래프버튼(이름, 건수, 조건) {
+  const 버튼 = 만들기("button", "pickBar", 이름);
+  버튼.type = "button";
+  버튼.setAttribute("aria-label", `${이름} ${건수}건, 리뷰 목록에서 보기`);
+  버튼.addEventListener("click", () => 목록으로(조건));
+  return 버튼;
+}
+
+/* 요약 한 줄 */
+function 숫자넣기(이름, 값, 순서) {
+  const 묶음 = document.createElement("div"), 제목 = document.createElement("dt"), 내용 = document.createElement("dd");
+  제목.textContent = 이름;
+  if (순서 !== undefined) 제목.prepend(색칠(순서));
+  내용.textContent = 값;
+  묶음.append(제목, 내용);
+  찾기("numbers").append(묶음);
+}
+
+/* 별점 분포 그래프 */
+function 별점그리기(리뷰들) {
+  const 별점들 = 별점세기(리뷰들);
+  const 가장많은 = Math.max(...별점들.map(({ 건수 }) => 건수));
+  찾기("stars").replaceChildren(...별점들.map(({ 별점, 분류순서, 건수 }) => {
+    const 줄 = 만들기("li"), 이름칸 = 만들기("span", "name"), 막대칸 = 만들기("span", "lane"), 막대 = 색칠(분류순서);
+    이름칸.append(건수 ? 그래프버튼(`${별점}점`, 건수, { 별점 }) : `${별점}점`);
+    막대.style.setProperty("--part", 건수 / 가장많은);
+    막대칸.append(막대, 만들기("span", "count", `${건수.toLocaleString("ko-KR")}건`));
+    줄.append(이름칸, 막대칸);
+    return 줄;
+  }));
+}
+
+/* 불만 유형 원형 그래프 */
+function 그림(이름, 값들, 글) {
+  const 칸 = document.createElementNS("http://www.w3.org/2000/svg", 이름);
+  for (const [값이름, 값] of Object.entries(값들)) 칸.setAttribute(값이름, 값);
+  if (글 !== undefined) 칸.textContent = 글;
+  return 칸;
+}
+
+// 처음~끝(0~1)만큼의 고리 조각. 맨 위에서 시작해 시계 방향으로 그린다
+function 고리조각(처음, 끝, 바깥 = 108, 안쪽 = 64) {
+  if (끝 - 처음 > 0.9999) { // 유형이 하나뿐이면 고리 전체
+    const 원 = (반지름) => `M110 ${110 - 반지름}A${반지름} ${반지름} 0 1 1 110 ${110 + 반지름}A${반지름} ${반지름} 0 1 1 110 ${110 - 반지름}Z`;
+    return 원(바깥) + 원(안쪽);
+  }
+  const 자리 = (몫, 반지름) => `${(110 + 반지름 * Math.sin(몫 * 2 * Math.PI)).toFixed(2)} ${(110 - 반지름 * Math.cos(몫 * 2 * Math.PI)).toFixed(2)}`;
+  const 큰쪽 = 끝 - 처음 > 0.5 ? 1 : 0;
+  return `M${자리(처음, 바깥)}A${바깥} ${바깥} 0 ${큰쪽} 1 ${자리(끝, 바깥)}L${자리(끝, 안쪽)}A${안쪽} ${안쪽} 0 ${큰쪽} 0 ${자리(처음, 안쪽)}Z`;
+}
+
+function 불만그리기(리뷰들) {
+  const { 개수, 유형들, 없는유형 } = 불만세기(리뷰들);
+  const { 부터, 까지 } = RULES.분류.find(({ 이름 }) => 이름 === RULES.불만분류);
+  const 더한수 = 유형들.reduce((합, { 불만 }) => 합 + 불만, 0);
+  const 별점 = 부터 === 까지 ? `${부터}점` : `${부터}~${까지}점`;
+  찾기("badAbout").textContent = 개수
+    ? `별점 ${별점} 리뷰 ${개수.toLocaleString("ko-KR")}건을 유형별로 셌어요. 조각이나 이름을 누르면 아래 목록에 그 리뷰만 나와요.` +
+      (더한수 > 개수 ? " 한 리뷰가 여러 유형에 들어갈 수 있어서 더하면 더 많아요." : "")
+    : "불만 리뷰가 없어요.";
+
+  const 유형색 = (이름) => { const { 색 = RULES.기타색, 테두리 } = RULES.주제.find((하나) => 하나.이름 === 이름) ?? {}; return { 색, 테두리 }; };
+  let 앞까지 = 0;
+  찾기("ring").replaceChildren(...유형들.map(({ 이름, 불만 }) => {
+    const 처음 = 앞까지 / 더한수, 끝 = (앞까지 + 불만) / 더한수, { 색, 테두리 } = 유형색(이름), 조각 = 그림("g", {});
+    조각.append(그림("path", { d: 고리조각(처음, 끝), fill: 색, "fill-rule": "evenodd" }));
+    if (테두리) { // 조각 사이의 흰 틈을 남기고 조금 안쪽에 그린다
+      const 틈 = 유형들.length > 1 ? 0.0025 : 0;
+      조각.append(그림("path", { d: 고리조각(처음 + 틈, 끝 - 틈, 106.5, 65.5), class: "edge", style: `stroke:${테두리}` }));
+    }
+    조각.append(그림("title", {}, `${이름} ${불만.toLocaleString("ko-KR")}건`));
+    조각.addEventListener("click", () => 목록으로({ 분류: RULES.불만분류, 주제: 이름 }));
+    앞까지 += 불만;
+    return 조각;
+  }), 그림("text", { x: 110, y: 102 }, RULES.불만분류), 그림("text", { x: 110, y: 130, class: "big" }, `${개수.toLocaleString("ko-KR")}건`));
+
+  찾기("badNames").replaceChildren(...유형들.map(({ 이름, 불만 }) => {
+    const 줄 = 만들기("li"), 점 = 만들기("i");
+    const { 색, 테두리 } = 유형색(이름);
+    점.style.setProperty("--tone", 색);
+    if (테두리) 점.style.setProperty("--edge", 테두리);
+    줄.append(점, 그래프버튼(이름, 불만, { 분류: RULES.불만분류, 주제: 이름 }), 만들기("span", "count", `${불만.toLocaleString("ko-KR")}건`));
+    return 줄;
+  }));
+  찾기("pie").hidden = !개수;
+  찾기("badNone").hidden = !개수 || !없는유형.length;
+  찾기("badNone").textContent = `불만 없음: ${없는유형.join(", ")}`;
+}
+
+/* 주제별 그래프. 막대와 건수를 한 표에 놓고, 표의 머리글이 색 설명을 겸한다 */
+function 주제그리기(리뷰들) {
+  const 머리글 = (글, 모양) => { const 칸 = 만들기("th", 모양, 글); 칸.scope = "col"; return 칸; };
+
+  const 주제들 = 주제세기(리뷰들);
+  const 가장많은 = Math.max(...주제들.map(({ 전체 }) => 전체));
+  const 더한수 = 주제들.reduce((합, { 전체 }) => 합 + 전체, 0);
+  찾기("topicAbout").textContent = `전체 리뷰 ${리뷰들.length.toLocaleString("ko-KR")}건을 주제별로 셌어요. 막대를 누르면 아래 목록에 그 리뷰만 나와요.` +
+    (더한수 > 리뷰들.length ? " 한 리뷰가 여러 주제에 들어갈 수 있어서 더하면 더 많아요." : "");
+
+  찾기("topicHead").replaceChildren(머리글("주제"), 머리글("전체"), ...RULES.분류.map(({ 이름 }, 순서) => {
+    const 칸 = 머리글(이름, "num");
+    칸.prepend(색칠(순서));
+    return 칸;
+  }));
+  찾기("topicRows").replaceChildren(...주제들.map(({ 이름, 전체, 건수들 }) => {
+    const 줄 = 만들기("tr"), 이름칸 = 만들기("th"), 막대칸 = 만들기("td", "lane"), 안쪽 = 만들기("div"), 막대 = 만들기("div", "stack");
+    이름칸.scope = "row";
+    이름칸.append(전체 ? 그래프버튼(이름, 전체, { 주제: 이름 }) : 이름);
+    막대.style.setProperty("--part", 전체 / 가장많은);
+    건수들.forEach((건수, 순서) => {
+      if (!건수) return;
+      const 조각 = 색칠(순서);
+      조각.style.setProperty("--share", 건수);
+      막대.append(조각);
+    });
+    안쪽.append(막대, 만들기("span", "count", `${전체.toLocaleString("ko-KR")}건`));
+    막대칸.append(안쪽);
+    줄.append(이름칸, 막대칸, ...건수들.map((건수) => 만들기("td", "num", 건수.toLocaleString("ko-KR"))));
+    return 줄;
+  }));
+}
+
+/* 리뷰 목록 */
+let 모든리뷰 = [];
+const 고르는칸 = {}; // 칸 이름 → 선택 상자
+for (const 칸 of ["분류", "별점", "주제", "상품", "채널", "표시"]) {
+  const 이름표 = 만들기("label", "", 칸), 상자 = 만들기("select");
+  상자.addEventListener("change", 목록그리기);
+  이름표.append(상자);
+  찾기("showAll").before(이름표);
+  고르는칸[칸] = 상자;
+}
+
+찾기("sort").append(...Object.keys(정렬방법).map((이름) => new Option(이름, 이름)));
+찾기("sort").addEventListener("change", 목록그리기);
+
+// 새 파일을 넣으면 선택 상자를 그 파일의 상품과 채널로 다시 채운다
+function 목록채우기(리뷰들) {
+  모든리뷰 = 리뷰들;
+  const 있는값 = (칸) => [...new Set(리뷰들.map((리뷰) => 리뷰[칸]))].filter(Boolean).sort((가, 나) => 가.localeCompare(나, "ko"));
+  const 고를것 = {
+    분류: RULES.분류.map(({ 이름 }) => 이름),
+    별점: 별점세기(리뷰들).map(({ 별점 }) => 별점),
+    주제: [...RULES.주제.map(({ 이름 }) => 이름), RULES.기타이름],
+    상품: 있는값("상품"),
+    채널: 있는값("채널"),
+    표시: [...new Set(RULES.표시.map(({ 이름 }) => 이름))]
+  };
+  for (const [칸, 상자] of Object.entries(고르는칸)) 상자.replaceChildren(new Option("전체", ""), ...고를것[칸].map((값) => new Option(칸 === "별점" ? `${값}점` : 값, 값)));
+  목록그리기();
+}
+
+// 조건에 없는 칸은 전체로 되돌린다
+function 목록고르기(조건) {
+  for (const [칸, 상자] of Object.entries(고르는칸)) 상자.value = 조건[칸] ?? "";
+  목록그리기();
+}
+
+let 고른리뷰 = []; // 지금 조건과 정렬에 맞는 리뷰. [더 보기]가 이어서 그린다
+function 목록그리기() {
+  const 조건 = {};
+  for (const [칸, 상자] of Object.entries(고르는칸)) {
+    조건[칸] = 상자.value;
+    상자.classList.toggle("on", 상자.value !== "");
+  }
+  고른리뷰 = 정렬하기(골라내기(모든리뷰, 조건), 찾기("sort").value);
+  const 전체수 = 모든리뷰.length.toLocaleString("ko-KR"), 고른수 = 고른리뷰.length.toLocaleString("ko-KR");
+  찾기("listCount").textContent = !고른리뷰.length ? "조건에 맞는 리뷰가 없어요."
+    : Object.values(조건).some(Boolean) ? `${전체수}건 중 ${고른수}건` : `전체 ${전체수}건`;
+  찾기("listTable").hidden = !고른리뷰.length;
+
+  찾기("listRows").replaceChildren();
+  이어그리기();
+}
+
+// 고른 리뷰를 정한 건수만큼 이어서 그린다
+function 이어그리기() {
+  const 줄들 = 찾기("listRows"), 앞까지 = 줄들.children.length;
+  줄들.append(...고른리뷰.slice(앞까지, 앞까지 + RULES.목록건수).map(리뷰줄));
+  const 보인수 = 줄들.children.length, 남은수 = 고른리뷰.length - 보인수;
+  찾기("more").hidden = !남은수;
+  찾기("more").textContent = `${Math.min(남은수, RULES.목록건수)}건 더 보기 (${보인수.toLocaleString("ko-KR")} / ${고른리뷰.length.toLocaleString("ko-KR")})`;
+  return 줄들.children[앞까지];
+}
+
+function 리뷰줄(리뷰) {
+  const 줄 = 만들기("tr"), 별점칸 = 만들기("td", "score", `${리뷰.별점}점 ${리뷰.분류}`), 글칸 = 만들기("td", "text"), 꼬리 = 만들기("div", "tags");
+  별점칸.prepend(색칠(RULES.분류.findIndex(({ 이름 }) => 이름 === 리뷰.분류)));
+  꼬리.append(...리뷰.표시.map((이름) => 만들기("span", "mark", 이름)), ...리뷰.주제.map((이름) => 만들기("span", "", 이름)));
+  글칸.append(만들기("p", "", 가리기(리뷰.리뷰)), 꼬리);
+  줄.append(...["번호", "날짜", "채널", "상품"].map((칸) => 만들기("td", "", 리뷰[칸])), 별점칸, 글칸);
+  return 줄;
+}
+
+// 새로 나온 첫 리뷰로 초점을 옮겨 이어서 읽게 한다
+찾기("more").addEventListener("click", () => {
+  const 첫줄 = 이어그리기();
+  첫줄.tabIndex = -1;
+  첫줄.focus({ preventScroll: true });
+});
+
+찾기("showAll").addEventListener("click", () => 목록고르기({}));
+찾기("listAbout").textContent = "전화번호와 이메일은 가렸어요. 이름이나 주소는 직접 확인해 주세요. " +
+  "'사람 확인'은 별점과 글이 달라 보이는 리뷰예요.";
+
+function 결과보이기({ 리뷰들, 뺀줄 }) {
+  const 요약 = 요약하기(리뷰들);
+  찾기("numbers").replaceChildren();
+  숫자넣기("리뷰", `${요약.개수.toLocaleString("ko-KR")}개`);
+  숫자넣기("기간", 요약.처음 ? `${요약.처음} ~ ${요약.끝}` : "날짜 없음");
+  숫자넣기("평균 별점", `${요약.평균}점`);
+  요약.분류별.forEach(({ 이름, 건수 }, 순서) => 숫자넣기(이름, `${건수.toLocaleString("ko-KR")}건`, 순서));
+
+  찾기("skipped").hidden = !뺀줄.length;
+  const 더뺀줄 = 뺀줄.length - RULES.뺀줄번호;
+  const 번호들 = 뺀줄.slice(0, RULES.뺀줄번호).join(", ") + (더뺀줄 > 0 ? ` 외 ${더뺀줄.toLocaleString("ko-KR")}줄` : "");
+  찾기("skipped").textContent = `${뺀줄.length.toLocaleString("ko-KR")}줄을 뺐어요 (번호 ${번호들}). 별점이나 리뷰 글을 확인해 주세요.`;
+  찾기("empty").hidden = true;
+  별점그리기(리뷰들);
+  찾기("overview").hidden = false;
+
+  불만그리기(리뷰들);
+  주제그리기(리뷰들);
+  찾기("charts").hidden = false;
+
+  목록채우기(리뷰들);
+  찾기("list").hidden = false;
+}
+
+/* 파일 넣기. 잘못된 파일이면 까닭만 알리고 보고 있던 결과는 그대로 둔다 */
+let 차례 = 0;
+async function 파일넣기(파일들) {
+  const 내차례 = ++차례;
+  안내.textContent = "";
+  if (파일들.length !== 1) { 안내.textContent = "파일은 하나만 넣어 주세요."; return; }
+  const 파일 = 파일들[0];
+  if (!/\.csv$/i.test(파일.name)) { 안내.textContent = "CSV 파일만 넣을 수 있어요."; return; }
+
+  let 버퍼;
+  try { 버퍼 = await 파일.arrayBuffer(); } catch { 버퍼 = null; }
+  if (내차례 !== 차례) return; // 읽는 사이에 다른 파일을 넣었다
+  if (!버퍼) { 안내.textContent = "파일을 열지 못했어요. 다른 파일을 골라 주세요."; return; }
+
+  let 결과;
+  try { 결과 = 리뷰읽기(글자읽기(버퍼)); } catch (문제) { 안내.textContent = 문제.message; return; }
+  결과보이기(결과);
+  찾기("fileName").textContent = 파일.name;
+  찾기("fileNote").textContent = "다른 파일을 넣으면 결과가 바뀌어요.";
+}
+
+/* 분석 보고서: 화면의 그래프를 그대로 옮기고 글을 더해 인쇄 창을 연다 */
+function 보고서만들기(리뷰들, 만든날) {
+  const { 요약, 문장들, 대표들, 상품들, 요청수, 요청들, 확인수 } = 보고서내용(리뷰들);
+  const 수 = (값) => 값.toLocaleString("ko-KR");
+  const 옮기기 = (이름) => 찾기(이름).cloneNode(true);
+  const 목록 = (모양, 줄들) => { const 칸 = 만들기("ul", 모양); 칸.append(...줄들); return 칸; };
+  const 묶음 = (제목, ...내용) => { const 칸 = 만들기("div"); 칸.append(만들기("h2", "", 제목), ...내용); return 칸; };
+  const 리뷰글 = (리뷰) => {
+    const 줄 = 만들기("li");
+    줄.append(만들기("small", "", [`${리뷰.번호}번`, 리뷰.상품, 리뷰.날짜, `${리뷰.별점}점`].filter(Boolean).join(" · ")), 만들기("p", "", 가리기(리뷰.리뷰)));
+    return 줄;
+  };
+
+  const 머리 = 만들기("header");
+  머리.append(만들기("h1", "", "리뷰 분석 보고서"), 만들기("span", "", "[가상] 연습용"),
+    만들기("p", "", [요약.처음 && `${요약.처음} ~ ${요약.끝}`, `리뷰 ${수(요약.개수)}개`, `${만든날} 만듦`].filter(Boolean).join(" · ")));
+  const 나란히 = 만들기("div", "pair");
+  나란히.append(묶음("별점 분포", 옮기기("stars")), 묶음("불만 유형", 찾기("pie").hidden ? 만들기("p", "", "불만 리뷰가 없어요.") : 옮기기("pie")));
+  const 첫쪽 = [머리, 만들기("h2", "", "핵심 요약"), 목록("points", 문장들.map((글) => 만들기("li", "", 글))), 나란히, 만들기("h2", "", "주제별"), 옮기기("topicTable")];
+
+  const 다음쪽 = 만들기("div", 상품들.length || 대표들.length || 요청수 ? "second" : ""); // 넣을 리뷰가 없으면 한 쪽으로 끝낸다
+  if (상품들.length) 다음쪽.append(만들기("h2", "", "불만이 많은 상품"), 목록("goods", 상품들.map(({ 이름, 불만, 전체 }) => {
+    const 줄 = 만들기("li"), 칸 = 만들기("span", "lane"), 막대 = 색칠(RULES.분류.findIndex((하나) => 하나.이름 === RULES.불만분류));
+    막대.style.setProperty("--part", 불만 / 상품들[0].불만);
+    칸.append(막대, 만들기("span", "", `${수(전체)}건 중 ${수(불만)}건`));
+    줄.append(만들기("span", "name", 이름), 칸);
+    return 줄;
+  })));
+  if (대표들.length) 다음쪽.append(만들기("h2", "", "불만 유형별 대표 리뷰"), ...대표들.flatMap(({ 이름, 불만, 리뷰들 }) => [
+    만들기("h3", "", `${이름} ${수(불만)}건`),
+    리뷰들.length ? 목록("quotes", 리뷰들.map(리뷰글)) : 만들기("p", "note", "위에 나온 리뷰와 같아요.")
+  ]));
+  if (요청수) 다음쪽.append(만들기("h2", "", `고객 요청 ${수(요청수)}건${요청들.length < 요청수 ? ` 중 ${요청들.length}건` : ""}`), 목록("quotes", 요청들.map(리뷰글)));
+  다음쪽.append(만들기("h2", "", "읽을 때 알아둘 점"), 만들기("p", "note",
+    "별점과 정해 둔 단어로 나눈 결과예요. 한 리뷰가 여러 주제에 들어갈 수 있어서 주제별 건수를 더하면 리뷰 수보다 많을 수 있어요." +
+    (확인수 ? ` 별점과 글이 달라 보이는 리뷰 ${수(확인수)}건은 사람이 확인해 주세요.` : "") +
+    " 전화번호와 이메일은 가렸어요. 이름이나 주소는 보내기 전에 직접 확인해 주세요."));
+  찾기("report").replaceChildren(...첫쪽, 다음쪽);
+}
+
+const 화면제목 = document.title;
+찾기("makeReport").addEventListener("click", () => {
+  const 지금 = new Date(), 두자리 = (값) => String(값).padStart(2, "0");
+  const 만든날 = `${지금.getFullYear()}-${두자리(지금.getMonth() + 1)}-${두자리(지금.getDate())}`;
+  보고서만들기(모든리뷰, 만든날);
+  document.body.classList.add("reporting");
+  document.title = `${RULES.보고서.파일이름}_${만든날}`; // 크롬이 PDF 파일 이름으로 쓴다
+  print();
+});
+addEventListener("afterprint", () => {
+  document.body.classList.remove("reporting");
+  document.title = 화면제목;
+  찾기("report").replaceChildren();
+});
+
+// 이동 버튼
+const 이동 = (위치) => scrollTo({ top: 위치, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+찾기("goTop").addEventListener("click", () => 이동(0));
+찾기("goBottom").addEventListener("click", () => 이동(document.documentElement.scrollHeight));
+
+찾기("pick").addEventListener("click", () => 파일칸.click());
+파일칸.addEventListener("change", () => {
+  const 파일들 = [...파일칸.files];
+  파일칸.value = ""; // 같은 파일을 다시 골라도 읽는다
+  if (파일들.length) 파일넣기(파일들);
+});
+
+// 창 어디에 놓아도 받는다. 크롬이 파일을 새 화면으로 여는 것도 막는다
+let 들어온수 = 0;
+const 파일인가 = (e) => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+const 표시끄기 = () => { 들어온수 = 0; 넣는곳.classList.remove("over"); };
+addEventListener("dragenter", (e) => { if (파일인가(e)) { 들어온수++; 넣는곳.classList.add("over"); } });
+addEventListener("dragleave", (e) => { if (파일인가(e) && --들어온수 <= 0) 표시끄기(); });
+addEventListener("dragover", (e) => { if (파일인가(e)) e.preventDefault(); });
+addEventListener("drop", (e) => {
+  if (!파일인가(e)) return;
+  e.preventDefault();
+  표시끄기();
+  파일넣기([...e.dataTransfer.files]);
+});
+
+찾기("fileNote").textContent = `필요한 칸: ${RULES.칸.join(", ")}`;
+</script>
+</body>
+</html>

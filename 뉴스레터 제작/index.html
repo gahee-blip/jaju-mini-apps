@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자주 JAJU 뉴스레터 제작 [가상]</title>
+<link rel="icon" type="image/png" href="images/icon.png">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-display:swap}
+:root{--bg:#F5F5F3;--ink:#23211E;--soft:#6E6A64;--line:#D9D7D2;--hair:#E7E5E1;--focus:#2B5DA8;--problem:#A33B16}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.3px/1.6 "Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,p{margin:0}
+
+/* 두 탭 알림 */
+#otherTab{padding:10px 24px;background:#EBC765;text-align:center;font-weight:700}
+
+/* 왼쪽 입력, 오른쪽 미리보기 */
+main{display:grid;grid-template-columns:440px minmax(0,1fr);align-items:start;gap:20px;max-width:1312px;margin:0 auto;padding:28px 56px 48px}
+.box{min-width:0;padding:20px;border:1px solid var(--hair);border-radius:12px;background:#fff}
+h2{font-size:17px;line-height:1.4}
+#fields{display:grid;gap:20px;min-width:0}
+.field{margin-top:14px}
+.field label{display:block;margin-bottom:4px;font-size:13.5px;font-weight:600}
+.field input,.field textarea{display:block;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+.field .check{display:flex;align-items:center;gap:8px;width:fit-content;min-height:40px;margin:0;cursor:pointer}
+.field .check input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--ink)}
+.field textarea{min-height:360px;resize:vertical}
+.field [aria-invalid=true]{border-color:var(--problem)}
+.help{margin-top:4px;font-size:13px;color:var(--soft)}
+.note{margin-top:4px;font-size:13.5px;font-weight:700;color:var(--problem)}
+.note:empty{display:none}
+
+.sub{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.sub:hover{background:var(--bg)}
+.sub:disabled{border-color:var(--hair);color:#8D8880;background:#fff;cursor:default}
+
+/* 본문 주제 */
+.topic{position:relative;margin-top:12px;border:1px solid var(--line);border-radius:10px}
+.topic>details>summary{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 190px 8px 14px;border-radius:10px;cursor:pointer}
+.topic>details>summary strong{flex:none;font-weight:700}
+.topic>details>summary span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;color:var(--soft)}
+.topic details>div{padding:0 14px 14px}
+.topic details>div>.field:first-child{margin-top:2px}
+.tools{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.tools .sub{min-height:36px;padding:4px 9px;font-size:13px}
+#addTopic{width:100%;margin-top:12px}
+#undoTopic{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:8px 8px 8px 14px;border-radius:8px;background:var(--bg);font-size:14px}
+.topicPhoto{margin-top:14px;padding:12px;border-radius:8px;background:var(--bg)}
+.topicPhoto h3{margin:0;font-size:13.5px;font-weight:600}
+.topicPhoto .photoModes{margin-top:6px;background:#E4E1DB}
+.topicPhoto select,.shape select{display:block;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit}
+.shape{margin-top:14px}
+.shape .field{margin-top:10px}
+.photoMove{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.pair .wide{grid-column:1/-1}
+
+/* 하단 정보 */
+#footer summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+#footer summary::-webkit-details-marker{display:none}
+#footer h2::before{content:"▸";display:inline-block;width:1em;font-size:14px}
+#footer[open] h2::before{content:"▾"}
+#footerState{font-size:13.5px;color:#2F6B3C}
+#footerState.bad{font-weight:700;color:var(--problem)}
+#footer{padding:14px 20px}
+#footer .field{margin-top:10px}
+#footer .field input{min-height:40px;padding:6px 10px;font-size:14px}
+
+/* 사진 */
+.photoModes{width:fit-content;margin:12px 0 0}
+.photoRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.photoRow img{width:66px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--hair)}
+
+#view{position:sticky;top:20px;display:flex;flex-direction:column;min-height:max(640px,calc(100vh - 40px))}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.head h2{margin-right:auto}
+#download{min-height:44px;padding:8px 18px;border:0;border-radius:8px;background:var(--ink);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#download:hover{background:#403C37}
+#copy{min-height:44px;padding:8px 18px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+#copy:hover{background:var(--bg)}
+#downloadNote{margin-bottom:14px;font-size:13.5px}
+#downloadNote.problem{font-weight:700;color:var(--problem)}
+#downloadNote:empty{display:none}
+#saved{font-size:13.5px;color:var(--soft)}
+#saved.problem{font-weight:700;color:var(--problem)}
+#view .help{margin-bottom:14px}
+.inbox{margin-bottom:12px;padding:12px 16px;border:1px solid var(--hair);border-radius:8px}
+.inbox p{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#inboxName{font-weight:700}
+#inboxText{min-height:1.6em;color:var(--soft);font-size:14px}
+
+/* 보내기 전 점검 */
+#check{flex:none;margin-bottom:12px;border:1px solid var(--hair);border-radius:8px}
+#check summary{padding:10px 16px;font-weight:700;cursor:pointer}
+#checkResult{margin-left:8px;font-size:13.5px;color:var(--problem)}
+#checkResult.ok{color:#2F6B3C}
+#checkResult.warn{color:#7A5200}
+#checkList{max-height:38vh;overflow:auto;margin:0;padding:0 16px 6px;list-style:none}
+#checkList li{display:grid;grid-template-columns:76px 92px minmax(0,1fr) auto;align-items:center;gap:2px 10px;min-height:44px;padding:4px 0;border-top:1px solid var(--hair);font-size:14px}
+#checkList .state{font-size:13px;font-weight:700;color:var(--problem)}
+#checkList .ok .state{color:#2F6B3C}
+#checkList .warn .state{color:#7A5200}
+#checkList strong{font-weight:600}
+#checkList button{min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#checkList button:hover{background:var(--bg)}
+#checkList .actions{display:flex;flex-wrap:wrap;gap:6px}
+
+.viewRow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+.views{display:flex;gap:4px;align-self:flex-start;margin-bottom:10px;padding:3px;border-radius:8px;background:#F0EEEA}
+.views button{min-height:38px;padding:4px 16px;border:0;border-radius:6px;background:none;color:var(--soft);font:inherit;font-weight:600;cursor:pointer}
+.views [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(35,33,30,.14)}
+#stage{position:relative;flex:1;min-height:320px;overflow:hidden;border:1px solid var(--hair);border-radius:8px;background:var(--bg)}
+#preview{position:absolute;top:0;left:0;display:block;border:0;background:#fff;transform-origin:0 0}
+
+@media (max-width:1079px){
+  main{grid-template-columns:minmax(0,1fr);padding:20px 24px 48px}
+  #view{position:static;min-height:0}
+  #stage{flex:none;height:75vh}
+  #checkList{max-height:none}
+}
+@media (max-width:760px){
+  main{padding:16px 12px 40px}
+  .box{padding:18px 16px}
+  .topic>details>summary{padding:8px 14px 52px}
+  .tools{top:46px;right:auto;left:14px}
+  #checkList li{grid-template-columns:72px minmax(0,1fr);padding:10px 0}
+  #checkList .why,#checkList .actions{grid-column:1/-1}
+}
+</style>
+<link rel="stylesheet" href="design/design.css">
+</head>
+<body data-app="news">
+<header class="appBar glass">
+  <span class="logo">JAJU</span>
+  <span class="cut" aria-hidden="true"></span>
+  <img class="appIcon" src="images/icon.png" alt="" width="256" height="256">
+  <h1>뉴스레터 제작</h1>
+  <p>칸을 채우면 메일 모양이 바로 보여요.</p>
+  <span class="tag">[가상] 연습용</span>
+</header>
+<p id="otherTab" role="alert" hidden>다른 탭에서도 열려 있어요. 한쪽에서만 고쳐 주세요.</p>
+
+<main>
+<div id="fields">
+  <section class="box glass" aria-labelledby="inboxTitle">
+    <h2 id="inboxTitle">받은 편지함에 보이는 것</h2>
+    <div class="field">
+      <label for="sender">보내는 이름</label>
+      <input type="text" id="sender" data-key="보내는이름" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="subject">제목</label>
+      <input type="text" id="subject" data-key="제목" autocomplete="off" aria-describedby="subjectCount subjectNote">
+      <p class="help" id="subjectCount"></p>
+      <p class="note" id="subjectNote" role="status"></p>
+    </div>
+    <div class="field">
+      <label for="preheader">미리보기 문구</label>
+      <input type="text" id="preheader" data-key="미리보기문구" autocomplete="off">
+    </div>
+  </section>
+
+  <section class="box glass" aria-labelledby="imageTitle">
+    <h2 id="imageTitle">대표 이미지 (선택)</h2>
+    <div class="views photoModes" role="group" aria-label="대표 이미지 넣는 방법">
+      <button type="button" id="heroModeFile" aria-pressed="true">사진 파일</button>
+      <button type="button" id="heroModeUrl" aria-pressed="false">사진 주소</button>
+    </div>
+    <div id="heroFilePart">
+      <div class="photoRow">
+        <img id="heroThumb" alt="" hidden>
+        <button type="button" class="sub" id="heroPick" aria-describedby="heroInfo heroNote">파일 고르기</button>
+        <button type="button" class="sub" id="heroRemove" hidden>빼기</button>
+      </div>
+      <p class="help" id="heroInfo"></p>
+      <p class="note" id="heroNote" role="status"></p>
+      <input type="file" id="heroFile" aria-label="대표 이미지 파일" hidden>
+    </div>
+    <div class="field" id="heroUrlPart" hidden>
+      <label for="image">이미지 주소</label>
+      <input type="url" id="image" data-image data-key="이미지주소" autocomplete="off" placeholder="https://" aria-describedby="imageHelp imageNote">
+      <p class="help" id="imageHelp">인터넷에 올려 둔 이미지의 주소를 넣어요.</p>
+      <p class="note" id="imageNote" role="status"></p>
+    </div>
+    <div class="field">
+      <label for="alt">사진 설명</label>
+      <input type="text" id="alt" data-key="사진설명" autocomplete="off" aria-describedby="altHelp">
+      <p class="help" id="altHelp">사진이 안 보일 때 대신 나오는 글이에요.</p>
+    </div>
+    <div class="shape" id="heroShapePart" role="group" aria-label="대표 이미지 모양" hidden></div>
+  </section>
+
+  <section class="box glass" aria-labelledby="bodyTitle">
+    <h2 id="bodyTitle">본문</h2>
+    <div class="field" id="headlinePart" hidden>
+      <label for="headline">메일 큰 제목 (선택)</label>
+      <input type="text" id="headline" data-key="큰제목" autocomplete="off" aria-describedby="headlineHelp">
+      <p class="help" id="headlineHelp">비워 두면 메일 제목이 들어가요.</p>
+    </div>
+    <p class="help" id="bodyHelp"></p>
+    <div id="topics"></div>
+    <div id="undoTopic" hidden>
+      <p id="undoText" role="status"></p>
+      <button type="button" class="sub" id="undoButton">되돌리기</button>
+    </div>
+    <button type="button" class="sub" id="addTopic">+ 주제 추가</button>
+  </section>
+
+  <details class="box glass" id="footer">
+    <summary><h2>하단 정보</h2><span id="footerState" role="status"></span></summary>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="footerLogo" aria-describedby="footerLogoHelp"><span>하단 로고 넣기</span></label>
+      <p class="help" id="footerLogoHelp"></p>
+    </div>
+    <div class="pair">
+    <div class="field">
+      <label for="company">회사 이름</label>
+      <input type="text" id="company" data-key="회사이름" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="address">주소</label>
+      <input type="text" id="address" data-key="회사주소" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="phone">전화번호</label>
+      <input type="text" id="phone" data-key="회사전화" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="email">이메일</label>
+      <input type="text" id="email" data-key="회사이메일" autocomplete="off">
+    </div>
+    <div class="field wide">
+      <label for="unsubscribe">수신거부 링크</label>
+      <input type="url" id="unsubscribe" data-key="수신거부링크" autocomplete="off" placeholder="https://" aria-describedby="unsubscribeNote">
+      <p class="note" id="unsubscribeNote" role="status"></p>
+    </div>
+    </div>
+  </details>
+</div>
+
+<section class="box glass" id="view" aria-labelledby="viewTitle">
+  <div class="head">
+    <h2 id="viewTitle">미리보기</h2>
+    <p id="saved" role="status"></p>
+    <button type="button" id="copy">메일 복사</button>
+    <button type="button" id="download">메일 HTML 내려받기</button>
+  </div>
+  <p class="help">고친 내용은 이 브라우저에만 저장돼요. 브라우저 기록을 지우면 사라져요.</p>
+  <p id="downloadNote" role="status"></p>
+  <div class="inbox" role="group" aria-label="받은 편지함에 보이는 모습">
+    <p id="inboxName"></p>
+    <p id="inboxSubject"></p>
+    <p id="inboxText"></p>
+  </div>
+  <details id="check">
+    <summary>보내기 전 점검 <span id="checkResult" role="status"></span></summary>
+    <ul id="checkList"></ul>
+    <input type="file" id="imageFile" accept="image/*" aria-label="이미지 원본 파일" hidden>
+  </details>
+  <div class="viewRow">
+    <div class="views" id="designs" role="group" aria-label="메일 디자인"></div>
+    <div class="views" role="group" aria-label="미리보기 폭">
+      <button type="button" id="viewPc" aria-pressed="true">PC</button>
+      <button type="button" id="viewMobile" aria-pressed="false">모바일</button>
+    </div>
+  </div>
+  <div id="stage">
+    <iframe id="preview" title="메일 미리보기" sandbox="allow-same-origin"></iframe>
+  </div>
+</section>
+</main>
+
+<script src="design/design.js"></script>
+<script src="rules.js"></script>
+<script src="newsletter.js"></script>
+</body>
+</html>

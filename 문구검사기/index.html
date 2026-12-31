@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자주 JAJU 문구검사기 [가상]</title>
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-display:swap}
+:root{--cream:#F3ECE1;--panel:#FFFCF7;--brown:#4B3626;--brown-hover:#6A4E38;--ink:#2E2620;--soft:#6B6156;--line:#A3978A;--focus:#2B5DA8;--gap:24px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.6 "Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* 네 파트 */
+main{display:flex;flex-direction:column;gap:var(--gap);max-width:1040px;margin:0 auto;padding:var(--gap) 24px 64px}
+.left,.right{display:contents}
+.front{order:1}#result,#resultEmpty{order:2}#prompt{order:3}#log{order:4}
+.front,#result,#resultEmpty,#prompt,#log{background:var(--panel);border-radius:20px;box-shadow:0 2px 10px rgba(75,54,38,.1)}
+form,#prompt{padding:24px}
+h2{margin:0;color:var(--brown);font-size:20px;line-height:1.4;letter-spacing:-.01em}
+#result:not([hidden])+#resultEmpty{display:none}
+#result h2,#resultEmpty h2{padding:20px 24px 12px}
+#resultEmpty p{margin:0;padding:0 24px 24px;color:var(--soft)}
+
+/* 입력칸과 버튼 */
+fieldset{border:0;margin:0 0 22px;padding:0}
+legend,.label{display:block;font-size:17px;font-weight:700;padding:0;margin-bottom:10px}
+.channels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.channels label{--deep:var(--brown);--tint:#EFE6D8;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:112px;padding:10px 6px;text-align:center;line-height:1.35;color:var(--deep);border:2px solid transparent;border-radius:16px;background:var(--tint);cursor:pointer}
+.channels .확성기{--deep:#4C5C2B;--tint:#E6EBD6}
+.channels .카메라{--deep:#7A3560;--tint:#F4E1EC}
+.channels .말풍선{--deep:#2C4A7C;--tint:#DFE8F5}
+.channels label:hover{border-color:var(--deep)}
+.channels label:has(:checked){background:var(--deep);color:#fff}
+.channels label:has(:checked)::after{content:"✓";position:absolute;top:7px;right:7px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--deep);font-size:14px;font-weight:800;line-height:22px}
+.channels label:has(:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.channels input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.channels svg{width:32px;height:32px;margin-bottom:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.channels span{font-size:19px;font-weight:700;letter-spacing:-.03em}
+.channels small{font-size:15px}
+.hint{margin-left:8px;font-size:15px;font-weight:400;color:#A33B16}
+fieldset:has(:checked) .hint{display:none}
+textarea,.fields input{display:block;width:100%;font:inherit;color:inherit;border:1px solid var(--line);border-radius:14px;background:#fff}
+textarea{min-height:190px;padding:14px 16px;resize:vertical}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fields input{min-height:50px;padding:8px 14px}
+button{display:block;width:100%;min-height:54px;font:inherit;font-weight:700;border:0;border-radius:14px;margin-top:16px;background:var(--brown);color:#fff;cursor:pointer}
+button:hover:enabled{background:var(--brown-hover)}
+button:disabled{background:#E2D9CC;color:var(--soft);cursor:not-allowed}
+#message,#promptMessage,#logMessage{margin:12px 0 0;font-weight:700;color:#A33B16}
+#promptMessage.done{color:#1F6A72}
+#message:empty,#promptMessage:empty,#logMessage:empty{display:none}
+#prompt h2{margin-bottom:12px}
+#promptText{margin-top:12px;min-height:300px}
+
+/* 진열 선반: 카드가 넘치면 다음 줄로 내려가고 선반이 한 단 더 생긴다 */
+.shelves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;padding:4px 24px 24px}
+.shelf{min-width:0}
+.shelf.fix,.shelf.empty,.shelves:has(.ask.empty) .ok,.shelves:has(.ok.empty) .ask{grid-column:1/-1}
+.shelf h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:16px;line-height:1.4}
+.shelf.empty h3{margin:0;color:var(--soft);font-weight:400}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:26px 12px;align-items:end;margin:0;padding:0 10px 14px;list-style:none;overflow:hidden;overflow:clip}
+.ok .cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.card{position:relative;padding:10px 12px;border-radius:12px 12px 4px 4px;font-size:15px;line-height:1.45}
+.fix .card{background:#FBE6DD}.ask .card{background:#FBEFC9}.ok .card{background:#DDECEC}
+.card p{margin:0;font-weight:700;white-space:pre-wrap}
+.card small{display:block;margin-bottom:2px;font-size:14px;color:#574C42}
+.why{margin:6px 0 0;padding-left:17px;list-style:disc}
+.badge{display:inline-block;min-width:84px;text-align:center;font-weight:700;font-size:15px;line-height:1.5;padding:2px 10px;border-radius:99px}
+.badge.fix{background:#A33B16;color:#fff}
+.badge.ask{background:#EBC765;color:var(--ink)}
+.badge.ok{background:#1F6A72;color:#fff}
+
+/* 검사 기록 표 */
+#log{padding:16px 0 20px}
+.logHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:0 24px}
+.logButtons{display:flex;flex-wrap:wrap;gap:8px}
+.logButtons button{width:auto;min-height:40px;margin:0;padding:4px 16px;font-size:15px;border-radius:99px}
+#clearLog:enabled{background:none;color:var(--brown);box-shadow:inset 0 0 0 1.5px var(--brown)}
+#clearLog:hover:enabled,#changeFolder:hover:enabled{background:#EFE6D8}
+#changeFolder{background:none;color:var(--brown);font-weight:400;text-decoration:underline}
+#logInfo{margin:0;padding:6px 24px 8px;font-size:15px;color:var(--soft)}
+#logMessage{margin:0;padding:0 24px 8px;font-size:15px}
+.scroll{overflow-x:auto}
+table{width:100%;min-width:820px;border-collapse:collapse;font-size:15px}
+th,td{padding:10px;text-align:left;vertical-align:top}
+th:first-child,td:first-child{padding-left:24px}
+th:last-child,td:last-child{padding-right:24px}
+th{font-size:14px;color:var(--soft);white-space:nowrap;background:var(--panel)}
+tbody td{border-top:1px solid #E6DCCD}
+.copy{width:32%;font-weight:700;white-space:pre-wrap}
+.when,.where{white-space:nowrap}
+.none{color:var(--soft)}
+td ul{margin:0;padding-left:18px}
+
+@media (max-width:760px){
+  :root{--gap:16px}
+  main{padding:16px 12px 48px}
+  form,#prompt{padding:18px 16px}
+  .channels{gap:8px}
+  .channels label{min-height:102px;padding:8px 4px}
+  .channels span{font-size:17px}
+  .fields{grid-template-columns:1fr}
+  .shelves{grid-template-columns:minmax(0,1fr);padding:4px 16px 20px}
+  #result h2,#resultEmpty h2{padding:18px 16px 10px}
+  #resultEmpty p{padding:0 16px 18px}
+  .logHead,#logInfo,#logMessage{padding-left:16px;padding-right:16px}
+}
+
+/* 넓은 창: 네 파트를 창 높이에 맞춰 한 화면에 보여 준다. 긴 내용은 칸 안에서 아래로만 스크롤한다 */
+@media (min-width:1180px) and (min-height:560px){
+  :root{--gap:20px}
+  body{height:100vh;display:flex;flex-direction:column;font-size:16px;line-height:1.5}
+  main{flex:1;min-height:0;width:100%;max-width:1440px;display:grid;grid-template-columns:minmax(390px,33%) minmax(0,1fr);padding:28px 56px 36px}
+  .left,.right{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);min-width:0;min-height:0}
+  .left{grid-template-rows:minmax(0,1fr) auto}
+  .right{grid-template-rows:minmax(0,2fr) minmax(0,1fr)}
+  .front,#result,#resultEmpty,#prompt,#log{min-height:0;border-radius:18px}
+  .front{display:grid}
+  form{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:14px 18px 16px}
+  fieldset{margin-bottom:10px}
+  legend,.label{font-size:16px;margin-bottom:6px}
+  .channels{gap:8px}
+  .channels label{min-height:92px;padding:6px 4px;line-height:1.3;border-radius:14px}
+  .channels svg{width:28px;height:28px;margin-bottom:3px}
+  .channels span{font-size:18px}
+  .channels small{font-size:14px}
+  #copy{flex:1;min-height:40px;padding:8px 12px;border-radius:12px;resize:none}
+  form button,#copyPrompt{flex:none;min-height:42px;margin-top:10px;border-radius:12px}
+  #message,#promptMessage{margin-top:8px;font-size:15px;line-height:1.4}
+  h2{font-size:17px}
+  #prompt{padding:12px 18px 16px}
+  #prompt h2{margin-bottom:6px}
+  .fields{gap:12px}
+  .fields .label{margin-bottom:4px;font-size:15px}
+  .fields input{min-height:38px;padding:5px 11px;border-radius:12px}
+  #promptText{height:48px;min-height:0;margin-top:6px;padding:4px 10px;font-size:14px;resize:none}
+  #result,#log{display:flex;flex-direction:column}
+  #result h2,#resultEmpty h2{flex:none;padding:12px 20px 8px}
+  #resultEmpty p{padding:0 20px}
+  .shelves{flex:0 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;align-content:start;gap:10px 18px;padding:2px 20px 6px}
+  .shelf h3{margin-bottom:8px;font-size:15px}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px 10px;padding-bottom:10px}
+  .ok .cards{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .card{padding:7px 11px}
+  .why{margin-top:3px}
+  .badge{min-width:78px;font-size:14px;padding:1px 10px}
+  #log{padding:8px 0 10px}
+  .logHead{flex:none;padding:0 14px 0 20px}
+  .logButtons button{min-height:32px;padding:2px 14px;font-size:14px}
+  #logInfo{flex:none;padding:0 20px 2px;font-size:14px}
+  #logMessage{flex:none;padding:0 20px 4px;font-size:14px}
+  #log .scroll{flex:0 1 auto;min-height:0;overflow:auto}
+  table{min-width:660px}
+  th,td{padding:6px 10px}
+  th:first-child,td:first-child{padding-left:20px}
+  th{position:sticky;top:0;z-index:1;padding:2px 10px 4px}
+}
+/* 낮은 노트북 창: 칸이 너무 줄지 않게 위아래 여백만 덜 넓힌다 */
+@media (min-width:1180px) and (min-height:560px) and (max-height:720px){
+  main{padding-top:14px;padding-bottom:18px}
+  .left,.right{gap:14px}
+  .channels label{min-height:76px;padding:4px}
+  .channels svg{width:22px;height:22px;margin-bottom:1px}
+  .channels span{font-size:17px}
+  .channels label:has(:checked)::after{top:5px;right:5px;width:18px;height:18px;font-size:12px;line-height:18px}
+}
+/* 모던 디자인: 위의 기본 모양을 덮어쓴다. 색은 바로 아래 :root에서 바꾼다 */
+:root{--cream:#F5F5F3;--panel:#fff;--brown:#23211E;--brown-hover:#403C37;--ink:#23211E;--soft:#6E6A64;--line:#D9D7D2;--hair:#E7E5E1;--fill:#F5F5F3;--wood:#8F6A48;--focus:#2B5DA8}
+body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h2{color:var(--ink);font-weight:700}
+.front,#result,#resultEmpty,#prompt,#log{border-radius:12px;box-shadow:none;border:1px solid var(--hair)}
+.channels{gap:8px}
+.channels label,.channels .확성기,.channels .카메라,.channels .말풍선{--deep:var(--ink);--tint:#fff;border:1px solid var(--line);border-radius:10px}
+.channels label:hover{border-color:#8D8880}
+.channels label:has(:checked){background:#fff;color:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.channels label:has(:checked)::after{background:var(--ink);color:#fff}
+.channels svg{stroke-width:1.5}
+.channels small{color:var(--soft)}
+textarea,.fields input{border-color:var(--line);border-radius:8px}
+button{border-radius:8px;font-weight:600}
+button:disabled{background:#EFEDE9;color:#77726B}
+.shelves{gap:22px 24px}
+.shelf h3 .badge{min-width:0}
+.cards{padding:0;gap:10px;align-items:stretch;overflow:visible}
+.card,.fix .card,.ask .card,.ok .card{padding:12px 14px;border-radius:10px;background:var(--fill)}
+.card p{font-weight:600}
+.card small{color:var(--soft);font-size:13px}
+.badge{border-radius:6px;font-weight:600}
+.badge.fix{background:#FBE7E0;color:#9A3412}
+.badge.ask{background:#FBF0D0;color:#6B4E00}
+.badge.ok{background:#E0F0EC;color:#17594F}
+.fix .why{color:#9A3412}.ask .why{color:#6B4E00}
+.why{padding-left:0;list-style:none;font-size:14px}
+.logButtons button{border-radius:8px}
+#saveCsv:enabled,#clearLog:enabled{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+#changeFolder{text-decoration:none;color:var(--soft)}
+#clearLog:hover:enabled,#changeFolder:hover:enabled,#saveCsv:hover:enabled{background:var(--fill)}
+tbody td{border-color:var(--hair)}th{font-weight:500}.copy{font-weight:600}
+td ul{padding-left:0;list-style:none}
+@media (min-width:1180px) and (min-height:560px){
+ .front,#result,#resultEmpty,#prompt,#log{border-radius:12px}
+ .channels label{border-radius:10px}.channels span{font-size:16px;font-weight:600}.channels small{font-size:13px}
+ #copy,.fields input,form button,#copyPrompt{border-radius:8px}
+ #copy{padding:12px 14px}
+ form{padding:18px 20px 20px}#prompt{padding:16px 20px 20px}
+ #result h2,#resultEmpty h2{padding:16px 20px 12px}
+ .shelves{gap:18px 24px;padding-bottom:16px}
+ .cards{gap:10px;padding:0}
+ .card{padding:11px 14px}
+ #log{padding:12px 0}
+}
+</style>
+<link rel="stylesheet" href="design/design.css">
+</head>
+<body data-app="copy">
+<header class="appBar glass">
+  <span class="logo">JAJU</span>
+  <span class="cut" aria-hidden="true"></span>
+  <img class="appIcon" src="images/icon.png" alt="" width="256" height="256">
+  <h1>문구검사기</h1>
+  <p>올리기 전에 문구를 붙여 넣고 확인하세요.</p>
+  <span class="tag">[가상] 연습용</span>
+</header>
+
+<main>
+<div class="left">
+<div class="front glass">
+<form id="form">
+  <fieldset>
+    <legend>어디에 올릴 문구인가요?<span class="hint">하나를 골라 주세요</span></legend>
+    <div class="channels" id="channels"></div>
+  </fieldset>
+  <label class="label" for="copy">문구를 붙여 넣으세요 (한 줄에 문구 하나)</label>
+  <textarea id="copy" spellcheck="false"></textarea>
+  <button type="submit">검사하기</button>
+  <p id="message" role="alert"></p>
+</form>
+</div>
+
+<section class="glass" id="prompt" aria-labelledby="promptTitle">
+  <h2 id="promptTitle">AI에게 줄 지시문</h2>
+  <div class="fields">
+    <div><label class="label" for="who">누구에게</label><input id="who" type="text" placeholder="예: 자취를 시작한 20대"></div>
+    <div><label class="label" for="point">강조할 점</label><input id="point" type="text" placeholder="예: 좁은 방도 깔끔하게"></div>
+  </div>
+  <button type="button" id="copyPrompt">지시문 복사</button>
+  <p id="promptMessage" role="status"></p>
+  <textarea id="promptText" aria-label="복사할 지시문" readonly hidden></textarea>
+</section>
+</div>
+
+<div class="right">
+<section class="glass" id="result" aria-live="polite" hidden>
+  <h2 id="summary"></h2>
+  <div class="shelves" id="list" role="region" aria-labelledby="summary" tabindex="0"></div>
+</section>
+<section class="glass" id="resultEmpty">
+  <h2>검사 결과</h2>
+  <p>검사하면 결과가 여기에 나와요.</p>
+</section>
+
+<section class="glass" id="log" aria-labelledby="logTitle">
+  <div class="logHead">
+    <h2 id="logTitle">검사 기록</h2>
+    <div class="logButtons">
+      <button type="button" id="changeFolder">저장 폴더 바꾸기</button>
+      <button type="button" id="saveCsv">CSV로 내려받기</button>
+      <button type="button" id="clearLog">기록 지우기</button>
+    </div>
+  </div>
+  <p id="logInfo"></p>
+  <div class="scroll" id="logTable" role="region" aria-labelledby="logTitle" tabindex="0" hidden>
+    <table>
+      <thead><tr><th scope="col">시각</th><th scope="col">채널</th><th scope="col">문구</th><th scope="col">판정</th><th scope="col">이유</th></tr></thead>
+      <tbody id="logList"></tbody>
+    </table>
+  </div>
+  <p id="logMessage" role="status"></p>
+</section>
+</div>
+</main>
+
+<script src="design/design.js"></script>
+<script src="rules.js"></script>
+<script src="check.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const 색 = { "수정 필요": "fix", "사람 확인": "ask", "통과": "ok" };
+
+  if (typeof RULES === "undefined" || typeof 전체검사 === "undefined") {
+    $("message").textContent = "규칙을 읽지 못했어요. index.html, rules.js, check.js가 같은 폴더에 있는지, rules.js에서 따옴표나 쉼표가 빠지지 않았는지 확인해 주세요.";
+    document.querySelector("button").disabled = true;
+    return;
+  }
+
+  // 채널 그림 (rules.js의 그림 이름과 짝을 맞춘다. 없는 이름이면 기본 그림)
+  const 그림들 = {
+    확성기: ["M3 10v4h4l9 5V5L7 10z", "M7 14l1.500 6h2.500l-1-4.500", "M19 9.500a4 4 0 0 1 0 5"],
+    카메라: ["M4 7.500h3.500L9 5h6l1.500 2.500H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.500a1 1 0 0 1 1-1z", "M12 9.500a3.500 3.500 0 1 0 0 7a3.500 3.500 0 1 0 0-7z"],
+    말풍선: ["M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M7.500 9.500h9", "M7.500 13h6"],
+    기본: ["M4 20l1-4L16 5l3 3L8 19z", "M14 7l3 3"]
+  };
+  const 그림그리기 = 이름 => {
+    const 주소 = "http://www.w3.org/2000/svg", svg = document.createElementNS(주소, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    (그림들[이름] || 그림들.기본).forEach(d => { const path = document.createElementNS(주소, "path"); path.setAttribute("d", d); svg.append(path); });
+    return svg;
+  };
+
+  RULES.채널.forEach((c, i) => {
+    const label = el("label", 그림들[c.그림] ? c.그림 : ""), input = el("input");
+    input.type = "radio"; input.name = "channel"; input.value = i;
+    label.append(input, 그림그리기(c.그림), el("span", "", c.이름), el("small", "", c.최대글자 + "자까지"));
+    $("channels").append(label);
+  });
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    $("result").hidden = true;
+    const picked = document.querySelector("input[name=channel]:checked");
+    if (!picked) { $("message").textContent = "어디에 올릴 문구인지 먼저 골라 주세요."; return; }
+    const 결과 = 전체검사($("copy").value, RULES.채널[picked.value], RULES);
+    if (!결과.length) { $("message").textContent = "검사할 문구를 붙여 넣어 주세요."; $("copy").focus(); return; }
+    $("message").textContent = "";
+
+    const 수 = p => 결과.filter(r => r.판정 === p).length;
+    $("summary").textContent = "문구 " + 결과.length + "개: 수정 필요 " + 수("수정 필요") + ", 사람 확인 " + 수("사람 확인") + ", 통과 " + 수("통과");
+    // 판정마다 선반을 하나씩 두고, 붙여 넣은 순서 번호를 카드에 적는다
+    $("list").replaceChildren(...Object.keys(색).map(판정 => {
+      const 카드들 = 결과.map((r, i) => ({ r: r, 번호: i + 1 })).filter(x => x.r.판정 === 판정);
+      const 선반 = el("section", "shelf " + 색[판정] + (카드들.length ? "" : " empty")), 이름 = el("h3");
+      if (!카드들.length) { 이름.textContent = 판정 + " 0"; 선반.append(이름); return 선반; }
+      이름.append(el("span", "badge " + 색[판정], 판정), el("span", "", 카드들.length + "개"));
+      const 목록 = el("ul", "cards");
+      카드들.forEach(x => {
+        const 카드 = el("li", "card");
+        카드.append(el("small", "", x.번호 + "번째 · " + x.r.글자수 + "자"), el("p", "", x.r.문구));
+        if (x.r.이유.length) {
+          const ul = el("ul", "why");
+          x.r.이유.forEach(y => ul.append(el("li", "", y.글)));
+          카드.append(ul);
+        }
+        목록.append(카드);
+      });
+      선반.append(이름, 목록);
+      return 선반;
+    }));
+    $("list").scrollTop = 0;
+    $("result").hidden = false;
+    $("result").scrollIntoView({ block: "nearest" });
+  });
+
+  // 문구나 채널을 바꾸면 예전 결과를 남겨 두지 않는다
+  $("form").addEventListener("input", function () {
+    $("message").textContent = $("result").hidden ? "" : "내용이 바뀌었어요. 다시 검사해 주세요.";
+    $("result").hidden = true;
+  });
+})();
+</script>
+<script>
+// 지시문 복사 (검사 기능과 따로 움직인다)
+(function () {
+  const $ = id => document.getElementById(id);
+  if (typeof RULES === "undefined") { $("copyPrompt").disabled = true; return; }
+
+  const 알림 = (글, 됨) => { $("promptMessage").textContent = 글; $("promptMessage").className = 됨 ? "done" : ""; };
+  const 날짜 = d => d.월 + "월 " + d.일 + "일(" + d.요일 + ")";
+  const 시각 = h => (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시";
+
+  function 지시문(채널, 누구, 강조) {
+    const R = RULES;
+    return [
+      R.회사.이름 + "(" + R.회사.소개 + ")의 " + 채널.이름 + " 문구를 써 줘.",
+      "",
+      "누구에게: " + 누구,
+      "강조할 점: " + 강조,
+      "",
+      "글자 수: 문구마다 공백 포함 " + 채널.최대글자 + "자까지",
+      "",
+      "쓰지 말 것",
+      "- 안 쓰는 말: " + R.안쓰는말.join(", "),
+      "- 이번 행사에 없는 혜택: " + R.없는혜택.join(", "),
+      "",
+      "맞는 사실 (여기 없는 내용은 지어내지 마)",
+      "- 상품: " + R.상품 + " (" + R.수량.map(x => x.이름 + " " + x.개수 + x.단위).join(" + ") + ")",
+      "- 크기: 수납함을 쌓았을 때 최고 높이 " + R.최고높이cm + "cm",
+      "- 가격: " + R.가격.toLocaleString("ko-KR") + "원",
+      "- 판매 시작: " + 날짜(R.판매시작),
+      "- 행사 마감: " + 날짜(R.행사마감) + " " + 시각(R.행사마감.시),
+      "- 무료로 함께 보내는 것: " + R.무료로주는것.join(", "),
+      "",
+      "문구 " + R.지시문문구수 + "개를 한 줄에 하나씩 써 줘. 번호와 설명 없이 문구만 줘."
+    ].join("\n");
+  }
+
+  // 1) 요즘 방식 → 2) 예전 방식 → 3) 둘 다 막히면 지시문을 띄워 직접 복사하게 한다
+  async function 복사(글) {
+    try { await navigator.clipboard.writeText(글); return true; } catch (e) {}
+    const 칸 = $("promptText");
+    칸.value = 글;
+    칸.hidden = false;
+    칸.focus();
+    칸.select();
+    let 됨 = false;
+    try { 됨 = document.execCommand("copy"); } catch (e) {}
+    if (됨) { 칸.hidden = true; $("copyPrompt").focus(); }
+    return 됨;
+  }
+
+  $("copyPrompt").addEventListener("click", async function () {
+    $("promptText").hidden = true;
+    const picked = document.querySelector("input[name=channel]:checked");
+    const 누구 = $("who").value.trim(), 강조 = $("point").value.trim();
+    if (!picked) { 알림("위에서 어디에 올릴 문구인지 먼저 골라 주세요."); return; }
+    if (!누구) { 알림("누구에게 보낼 문구인지 적어 주세요."); $("who").focus(); return; }
+    if (!강조) { 알림("강조할 점을 적어 주세요."); $("point").focus(); return; }
+
+    const 채널 = RULES.채널[picked.value];
+    if (await 복사(지시문(채널, 누구, 강조))) 알림(채널.이름 + " 지시문을 복사했어요. AI 채팅창에 붙여 넣으세요.", true);
+    else 알림("자동 복사가 막혀 있어요. 아래 글이 선택된 상태에서 Ctrl+C(맥은 ⌘C)를 눌러 주세요.");
+  });
+
+  // 내용이나 채널을 바꾸면 예전 안내와 지시문을 지운다
+  const 지우기 = () => { 알림(""); $("promptText").hidden = true; };
+  ["who", "point"].forEach(id => $(id).addEventListener("input", 지우기));
+  $("channels").addEventListener("change", 지우기);
+})();
+</script>
+<script>
+// 검사 기록 (검사 기능과 따로 움직인다. 이 브라우저에만 저장한다)
+(function () {
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  if (typeof RULES === "undefined" || typeof 전체검사 === "undefined") { $("saveCsv").disabled = $("clearLog").disabled = true; return; }
+
+  const 이름표 = "jaju-문구검사-기록";
+  const 색 = { "수정 필요": "fix", "사람 확인": "ask", "통과": "ok" };
+  const 알림 = 글 => { $("logMessage").textContent = 글; };
+  const 두자리 = n => String(n).padStart(2, "0");
+  const 시각글 = d => d.getFullYear() + "-" + 두자리(d.getMonth() + 1) + "-" + 두자리(d.getDate()) + " " + 두자리(d.getHours()) + ":" + 두자리(d.getMinutes()) + ":" + 두자리(d.getSeconds());
+
+  // 기록은 오래된 것부터 쌓는다
+  function 읽기() {
+    try { const 값 = JSON.parse(localStorage.getItem(이름표)); return Array.isArray(값) ? 값 : []; } catch (e) { return []; }
+  }
+
+  function 그리기() {
+    const 기록 = 읽기(), 최근 = 기록.slice(-RULES.기록표시개수).reverse();
+    $("logInfo").textContent = 기록.length ? "저장된 기록 " + 기록.length + "건 중 최근 " + 최근.length + "건이에요. 이 컴퓨터의 이 브라우저에만 남아요." : "아직 검사 기록이 없어요.";
+    $("logTable").hidden = !기록.length;
+    $("saveCsv").disabled = $("clearLog").disabled = !기록.length;
+    $("logList").replaceChildren(...최근.map(r => {
+      const tr = el("tr"), 판정칸 = el("td"), 이유칸 = el("td");
+      판정칸.append(el("span", "badge " + 색[r.판정], r.판정));
+      if (r.이유.length) {
+        const ul = el("ul");
+        r.이유.forEach(x => ul.append(el("li", "", x)));
+        이유칸.append(ul);
+      } else {
+        이유칸.append(el("span", "none", "걸린 것 없음"));
+      }
+      tr.append(el("td", "when", r.시각), el("td", "where", r.채널), el("td", "copy", r.문구), 판정칸, 이유칸);
+      return tr;
+    }));
+  }
+
+  // 위의 검사가 끝나 결과가 화면에 나왔을 때만 같은 내용을 기록한다
+  $("form").addEventListener("submit", function () {
+    const picked = document.querySelector("input[name=channel]:checked");
+    if ($("result").hidden || !picked) return;
+    const 채널 = RULES.채널[picked.value], 시각 = 시각글(new Date());
+    const 새기록 = 전체검사($("copy").value, 채널, RULES).map(r => ({ 시각: 시각, 채널: 채널.이름, 문구: r.문구, 판정: r.판정, 이유: r.이유.map(x => x.글) }));
+    try {
+      localStorage.setItem(이름표, JSON.stringify(읽기().concat(새기록)));
+      알림("");
+    } catch (e) {
+      알림("이번 검사는 기록하지 못했어요. 저장 공간이 꽉 찼거나 브라우저가 저장을 막고 있어요. 검사 결과는 위에서 그대로 볼 수 있어요.");
+    }
+    그리기();
+  });
+
+  // 엑셀이 수식으로 읽는 글자로 시작하면 앞에 '를 붙인다
+  const 칸 = 값 => '"' + String(값).replace(/^(?=\s*[=+\-@])/, "'").replace(/"/g, '""') + '"';
+
+  function 내려받기(파일, 이름) {
+    const a = el("a");
+    a.href = URL.createObjectURL(파일);
+    a.download = 이름;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  // 고른 작업 폴더를 브라우저(IndexedDB)에 기억한다. 기억하지 못해도 이 화면이 열려 있는 동안은 쓴다
+  const 폴더저장됨 = typeof window.showDirectoryPicker === "function";
+  let 작업폴더 = null, 저장중 = false;
+  const 보관함 = (방식, 할일) => new Promise((resolve, reject) => {
+    const 열기 = indexedDB.open("jaju-문구검사", 1);
+    열기.onupgradeneeded = () => 열기.result.createObjectStore("폴더");
+    열기.onerror = () => reject(열기.error);
+    열기.onsuccess = () => {
+      const db = 열기.result, tx = db.transaction("폴더", 방식), 요청 = 할일(tx.objectStore("폴더"));
+      tx.oncomplete = () => { db.close(); resolve(요청.result); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  });
+  const 저장위치 = "'" + RULES.작업폴더이름 + "/" + RULES.기록폴더이름 + "' 폴더";
+  async function 폴더고르기() {
+    const 고른폴더 = await window.showDirectoryPicker({ id: "jaju-csv", mode: "readwrite" });
+    if (고른폴더.name !== RULES.작업폴더이름) throw new DOMException(고른폴더.name, "다른폴더");
+    작업폴더 = 고른폴더;
+    try { await 보관함("readwrite", 칸 => 칸.put(작업폴더, "작업폴더")); } catch (e) {}
+  }
+  async function 폴더잊기() {
+    작업폴더 = null;
+    try { await 보관함("readwrite", 칸 => 칸.delete("작업폴더")); } catch (e) {}
+  }
+
+  // 같은 이름이 있으면 번호를 붙여 앞 파일을 덮어쓰지 않는다
+  async function 빈이름(폴더, 이름) {
+    for (let n = 1; ; n++) {
+      const 후보 = n === 1 ? 이름 + ".csv" : 이름 + "_" + n + ".csv";
+      try { await 폴더.getFileHandle(후보); } catch (e) { if (e.name === "NotFoundError") return 후보; throw e; }
+    }
+  }
+
+  async function 폴더에저장(파일, 이름) {
+    if (!작업폴더) { try { 작업폴더 = (await 보관함("readonly", 칸 => 칸.get("작업폴더"))) || null; } catch (e) {} }
+    // 전에 다른 폴더를 골라 두었으면 새로 고르게 한다
+    if (!작업폴더 || 작업폴더.name !== RULES.작업폴더이름) {
+      알림("'" + RULES.작업폴더이름 + "' 폴더를 골라 주세요. 그 안의 '" + RULES.기록폴더이름 + "' 폴더에 저장해요.");
+      await 폴더고르기();
+    }
+    const 허용 = { mode: "readwrite" };
+    if (await 작업폴더.queryPermission(허용) !== "granted" && await 작업폴더.requestPermission(허용) !== "granted") throw new DOMException("", "NotAllowedError");
+    const 폴더 = await 작업폴더.getDirectoryHandle(RULES.기록폴더이름, { create: true });
+    const 파일이름 = await 빈이름(폴더, 이름);
+    const 쓰기 = await (await 폴더.getFileHandle(파일이름, { create: true })).createWritable();
+    await 쓰기.write(파일);
+    await 쓰기.close();
+    return 파일이름;
+  }
+
+  async function 폴더실패(e) {
+    if (e.name === "다른폴더") 알림("'" + e.message + "' 폴더를 골라서 저장하지 않았어요. 다시 눌러 '" + RULES.작업폴더이름 + "' 폴더를 골라 주세요.");
+    else if (e.name === "AbortError") 알림("폴더를 고르지 않아서 저장하지 않았어요.");
+    else if (e.name === "NotAllowedError" || e.name === "SecurityError") 알림("폴더에 저장하도록 허용하지 않아서 저장하지 않았어요. 다시 누르고 허용해 주세요.");
+    else if (e.name === "NotFoundError") { await 폴더잊기(); 알림("기억해 둔 폴더를 찾지 못했어요. 다시 눌러 '" + RULES.작업폴더이름 + "' 폴더를 골라 주세요."); }
+    else 알림("폴더에 저장하지 못했어요. 폴더를 바꾸거나 다시 시도해 주세요.");
+  }
+
+  $("saveCsv").addEventListener("click", async function () {
+    if (저장중) return;
+    const 줄 = [["시각", "채널", "문구", "판정", "이유"]].concat(읽기().map(r => [r.시각, r.채널, r.문구, r.판정, r.이유.join(" / ")]));
+    // 맨 앞의 \uFEFF가 있어야 엑셀에서 한글이 깨지지 않는다
+    const 파일 = new Blob(["\uFEFF" + 줄.map(x => x.map(칸).join(",")).join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+    const 이름 = "문구검사기록_" + 시각글(new Date()).slice(0, 16).replace(" ", "_").replace(":", "");
+    if (!폴더저장됨) {
+      내려받기(파일, 이름 + ".csv");
+      알림("이 브라우저는 폴더를 고를 수 없어서 다운로드 폴더로 받았어요. 크롬이나 엣지에서는 " + 저장위치 + "에 저장돼요.");
+      return;
+    }
+    저장중 = true;
+    try { 알림(저장위치 + "에 " + await 폴더에저장(파일, 이름) + "로 저장했어요."); }
+    catch (e) { await 폴더실패(e); }
+    저장중 = false;
+  });
+
+  $("changeFolder").hidden = !폴더저장됨;
+  $("changeFolder").addEventListener("click", async function () {
+    if (저장중) return;
+    저장중 = true;
+    try { await 폴더고르기(); 알림("이제 " + 저장위치 + "에 저장해요."); }
+    catch (e) { await 폴더실패(e); }
+    저장중 = false;
+  });
+
+  $("clearLog").addEventListener("click", function () {
+    if (!confirm("기록 " + 읽기().length + "건을 모두 지울까요? 되돌릴 수 없어요.")) return;
+    try { localStorage.removeItem(이름표); 알림("기록을 모두 지웠어요."); } catch (e) { 알림("기록을 지우지 못했어요."); }
+    그리기();
+  });
+
+  // 다른 탭에서 검사하거나 지워도 표를 맞춘다
+  window.addEventListener("storage", 그리기);
+  그리기();
+})();
+</script>
+</body>
+</html>

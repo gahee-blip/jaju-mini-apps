@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자주 JAJU 상품 상세페이지 만들기 [가상]</title>
+<link rel="icon" type="image/png" href="images/icon.png">
+<style>
+@font-face{font-family:"Pretendard Variable";src:url(fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-display:swap}
+:root{--cream:#F3ECE1;--panel:#FFFCF7;--brown:#4B3626;--brown-hover:#6A4E38;--ink:#2E2620;--soft:#6B6156;--line:#A3978A;--focus:#2B5DA8;--gap:24px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:15.3px/1.6 "Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* 두 탭 알림 */
+#otherTab{margin:0;padding:10px 24px;background:#EBC765;text-align:center;font-weight:700}
+
+/* 두 파트 */
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);max-width:1040px;margin:0 auto;padding:var(--gap) 24px 64px}
+main section{background:var(--panel);border-radius:20px;box-shadow:0 2px 10px rgba(75,54,38,.1);padding:24px;min-width:0}
+main section>h2{margin:0 0 12px;color:var(--brown);font-size:18px;line-height:1.4;letter-spacing:-.01em}
+
+/* 블록 추가 */
+#addButtons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+#addButtons button{min-height:52px;padding:8px 16px;border:0;border-radius:14px;background:var(--brown);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#addButtons button:hover{background:var(--brown-hover)}
+#addImages{width:100%;margin-top:8px}
+#addNote{white-space:pre-line;overflow-wrap:anywhere}
+#status{margin:14px 0 0;color:var(--soft);font-size:13.5px}
+#status:empty{display:none}
+
+/* 작업 파일 */
+#fileButtons{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+#fileButtons .sub{flex:1 1 auto}
+#filePart p{margin:12px 0 0;font-size:13.5px;color:var(--soft)}
+#fileNote:empty{display:none}
+#filePart #fileNote{color:var(--ink)}
+#filePart #fileNote.problem{font-weight:700;color:#A33B16}
+
+/* 내용 수정 */
+#side{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);min-width:0}
+#cards{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.card{scroll-margin-top:20px;min-width:0;margin:0;padding:6px 16px 16px;border:1px solid #E6DCCD;border-radius:14px;background:#fff}
+.card:focus-within{border-color:var(--brown)}
+.card legend{padding:0 6px;color:var(--brown);font-weight:700}
+.fold{display:flex;align-items:center;gap:10px}
+.summary{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13.5px;color:var(--soft)}
+.check,.example{flex:none;font-size:13.5px;color:#A33B16}
+.example{padding:1px 9px;border-radius:99px;background:#EBC765;color:var(--ink)}
+.toggle{flex:none;margin-left:auto}
+.body{margin-top:10px}
+.field+.field{margin-top:12px}
+.field label{display:block;font-size:13.5px;color:var(--soft)}
+.card input,.card textarea,#productName{display:block;width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+.card textarea{min-height:96px;resize:vertical;field-sizing:content}
+.card [aria-invalid=true]{border-color:#A33B16}
+.rows{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.row input:nth-child(2){grid-area:2/1/3/3}
+.sub{min-height:44px;padding:6px 12px;border:1px solid var(--brown);border-radius:10px;background:none;color:var(--brown);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.sub:hover{background:#EFE6D8}
+.field>.sub{width:100%}
+.rows:not(:empty)+.sub{margin-top:8px}
+.sub:disabled{border-color:#D8CDBE;color:#8A7F73;background:none;cursor:default}
+.order{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.grip{flex:1 0 100%;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 4px;white-space:nowrap;border:1px dashed var(--line);border-radius:10px;color:var(--soft);font-size:13.5px;cursor:grab;user-select:none;touch-action:none}
+body:has(.dragging),.dragging .grip{cursor:grabbing}
+.card.dragging{opacity:.5;border-color:var(--brown)}
+.order .sub{flex:1;padding:6px 4px;white-space:nowrap}
+.undo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border:1px dashed var(--line);border-radius:14px}
+.undo p{margin:0;font-size:13.5px}
+.undo .sub{flex:none}
+.notice{margin:6px 0 0;font-size:13.5px;font-weight:700;color:#A33B16}
+.notice:empty{display:none}
+
+/* 미리보기 */
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 16px;margin-bottom:12px}
+.head h2{margin:0;color:var(--brown);font-size:18px;line-height:1.4;letter-spacing:-.01em}
+#saved{margin:0;font-size:13.5px;color:var(--soft)}
+#saved.problem{font-weight:700;color:#A33B16}
+#downloadPart{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-bottom:14px}
+.views{display:flex;gap:4px;padding:4px;border-radius:14px;background:#EFE6D8}
+.views button{min-height:44px;padding:6px 16px;border:0;border-radius:10px;background:none;color:var(--brown);font:inherit;font-weight:700;cursor:pointer}
+.views [aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(75,54,38,.25)}
+#page.mobile{outline:1px solid #E6DCCD}
+#download{min-height:48px;padding:8px 22px;border:0;border-radius:14px;background:var(--brown);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#download:hover{background:var(--brown-hover)}
+#downloadNote{flex:1 1 220px;margin:0;font-size:13.5px}
+#empty{margin:0;color:var(--soft)}
+#preview{max-height:75vh;overflow:auto;scrollbar-gutter:stable;border:1px solid #E6DCCD;border-radius:12px}
+#page{margin:0 auto}
+#page>div{cursor:pointer}
+@media(hover:hover){#page>div:hover{outline:3px solid var(--focus);outline-offset:-3px}}
+
+@media (max-width:760px){
+  :root{--gap:16px}
+  main{padding:16px 12px 48px}
+  main section{padding:18px 16px}
+}
+@media (min-width:1080px){
+  :root{--gap:20px}
+  main{grid-template-columns:320px minmax(0,1fr);align-items:start;max-width:1312px;padding:28px 56px 48px}
+  main section{padding:18px}
+  #addButtons{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #addButtons button{min-height:44px;padding:6px 8px}
+  #preview{max-height:68vh}
+  #previewPart{position:sticky;top:20px}
+}
+/* 모던 디자인: 위의 기본 모양을 덮어쓴다. 색은 바로 아래 :root에서 바꾼다 */
+:root{--cream:#F5F5F3;--panel:#fff;--brown:#23211E;--brown-hover:#403C37;--ink:#23211E;--soft:#6E6A64;--line:#D9D7D2;--hair:#E7E5E1;--fill:#F5F5F3;--wood:#8F6A48;--focus:#2B5DA8}
+body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h2{color:var(--ink);font-weight:700}
+main section{border-radius:12px;box-shadow:none;border:1px solid var(--hair)}
+main section>h2,.head h2{color:var(--ink);font-size:17px}
+#addButtons button{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;font-weight:600}
+#addButtons button::before{content:"+";margin-right:3px;color:var(--wood);font-weight:500}
+#addButtons button:hover{background:var(--fill)}
+.sub{border-color:var(--line);border-radius:8px;font-weight:600;color:var(--ink)}
+.sub:hover{background:var(--fill)}
+.sub:disabled{border-color:var(--hair);color:#8D8880}
+.card{border-color:var(--hair);border-radius:10px}
+.card legend{color:var(--ink)}
+.card input,.card textarea,#productName{border-color:var(--line);border-radius:8px}
+.grip{border-color:var(--line);border-radius:8px;background:var(--fill)}
+.example{background:#F0EEEA;color:#5A554E;border-radius:6px}
+.views{background:#F0EEEA;border-radius:8px;padding:3px}
+.views button{min-height:40px;border-radius:6px;color:var(--soft);font-weight:600}
+.views [aria-pressed=true]{color:var(--ink);box-shadow:0 1px 2px rgba(35,33,30,.14)}
+#download{min-height:46px;border-radius:8px;font-weight:600;margin-left:auto}
+#downloadNote:empty{display:none}
+#preview{border-color:var(--hair);border-radius:8px;background:var(--fill)}
+@media (min-width:1080px){#addButtons button{padding:6px 2px;letter-spacing:-.03em}}
+</style>
+<style id="blockStyle"></style>
+<link rel="stylesheet" href="design/design.css">
+</head>
+<body data-app="page">
+<header class="appBar glass">
+  <span class="logo">JAJU</span>
+  <span class="cut" aria-hidden="true"></span>
+  <img class="appIcon" src="images/icon.png" alt="" width="256" height="256">
+  <h1>상품 상세페이지 만들기</h1>
+  <p>블록을 쌓아 상세페이지를 만드세요.</p>
+  <span class="tag">[가상] 연습용</span>
+</header>
+<p id="otherTab" role="alert" hidden>다른 탭에서도 열려 있어요. 한쪽에서만 고쳐 주세요.</p>
+
+<main>
+<div id="side">
+<section class="glass" aria-labelledby="addTitle">
+  <h2 id="addTitle">블록 추가</h2>
+  <div id="addButtons"></div>
+  <button type="button" class="sub" id="addImages" hidden>이미지 여러 장 넣기</button>
+  <input type="file" id="imageFiles" multiple hidden>
+  <p id="status" role="status"></p>
+  <p id="addNote" class="notice" role="alert"></p>
+</section>
+<section class="glass" id="filePart" aria-labelledby="fileTitle" hidden>
+  <h2 id="fileTitle">작업 파일</h2>
+  <div class="field">
+    <label for="productName">상품명 (파일 이름에 들어가요)</label>
+    <input type="text" id="productName" autocomplete="off">
+  </div>
+  <div id="fileButtons">
+    <button type="button" class="sub" id="saveFile" disabled>작업 파일 저장</button>
+    <button type="button" class="sub" id="openFile">작업 파일 열기</button>
+    <button type="button" class="sub" id="newWork" disabled>새로 만들기</button>
+  </div>
+  <input type="file" id="workFile" accept=".json,application/json" hidden>
+  <p id="fileNote" role="status"></p>
+  <p>자동 저장은 이 브라우저에만 남아요. 중요한 작업은 작업 파일로도 저장해 주세요.</p>
+</section>
+<section class="glass" id="edit" aria-labelledby="editTitle" hidden>
+  <h2 id="editTitle">내용 수정</h2>
+  <div id="cards"></div>
+</section>
+</div>
+<section class="glass" id="previewPart" aria-labelledby="previewTitle">
+  <div class="head">
+    <h2 id="previewTitle">미리보기</h2>
+    <p id="saved" role="status"></p>
+  </div>
+  <div id="downloadPart" hidden>
+    <div class="views" role="group" aria-label="미리보기 폭">
+      <button type="button" id="viewPc" aria-pressed="true">PC</button>
+      <button type="button" id="viewMobile" aria-pressed="false">모바일</button>
+    </div>
+    <button type="button" id="download">상세페이지 내려받기</button>
+    <p id="downloadNote" role="status"></p>
+  </div>
+  <p id="empty">블록을 추가하면 상세페이지가 여기에 보여요.</p>
+  <div id="preview" tabindex="0" role="region" aria-label="상세페이지 미리보기" hidden>
+    <div id="page" class="page"></div>
+  </div>
+</section>
+</main>
+
+<script src="design/design.js"></script>
+<script src="rules.js"></script>
+<script src="block.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>
